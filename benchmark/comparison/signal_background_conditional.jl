@@ -99,7 +99,7 @@ function print_table(report; io=stdout)
         println(io)
     end
     println(io, "Times include initialization, all pilots, fitting, transfer, production and the final mean. Compilation and diagnostics are excluded.")
-    println(io, "Weight ESS is not tail-functional ESS. Moment checks use the unchanged archived reference and are not tail-coverage guarantees.\n")
+    println(io, "Weight ESS is not tail-functional ESS. Moment checks use the reference stored with the run and do not guarantee tail coverage.\n")
     meta = report["metadata"]
     println(io, "Julia ", meta["julia"], "; ", meta["threads"], " CPU threads; ", meta["blas_threads"], " BLAS threads.")
     println(io, "CPU: ", meta["cpu"], ".")
@@ -123,7 +123,7 @@ function benchmark(path; cuda=false, seeds=10101:10106, nsamples=2^18, pilot_dra
             (seed -> run_conditional(device, model, seed; nsamples, pilot_draws)) :
             (seed -> SC.run_method(:lais, device, model, seed; nsamples, pilot=WIDTH_PILOT)))
         for device in devices for conditional in (false, true)]
-    reference_file = joinpath(@__DIR__, "signal-background-results-2026-09-28-gates.toml")
+    reference_file = joinpath(@__DIR__, "signal-background-accuracy.toml")
     report = Dict{String,Any}("metadata"=>SC.metadata(), "nsamples"=>nsamples,
         "pilot_draws"=>pilot_draws, "width_pilot_draws"=>WIDTH_PILOT.nsamples,
         "seeds"=>collect(seeds), "method_order"=>[op.label for op in operations],

@@ -26,6 +26,7 @@ function tune(; cuda=false, output=joinpath(@__DIR__,"population-pilots.toml"), 
     cuda && SC.CUDA.allowscalar(false)
     backend = cuda ? "CUDA" : "CPU"
     references = TOML.parsefile(joinpath(@__DIR__,"accuracy-2026-09-16.toml"))
+    merge!(references["models"], TOML.parsefile(joinpath(@__DIR__,"signal-background-accuracy.toml"))["models"])
     grid = [configuration(s,k,r) for s in (0.5,0.8,1.2), k in (16,64,256,1024), r in (4,16,64)]
     report = Dict{String,Any}("metadata"=>SC.metadata(),"backend"=>backend,
         "pilot_sha256"=>bytes2hex(sha256(read(@__FILE__))),"seeds"=>[2101,2102,2103],
