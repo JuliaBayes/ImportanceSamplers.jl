@@ -3,8 +3,9 @@ module SignalBackgroundConditional
 include("compare.jl")
 include("signal_background_proposal.jl")
 using .SignalBackgroundProposals: SignalBackgroundProposal
-using BenchmarkTools, LinearAlgebra, Optim, Printf, Random, SHA, Statistics, TOML
+using BenchmarkTools, LinearAlgebra, Optim, Printf, SHA, Statistics, TOML
 import CUDA, MLDataDevices
+using PureRNGs
 const SC = SamplerComparison
 const IS = SC.IS
 const WIDTH_PILOT = (nsamples=4096, scale_limits=(0.25, 2.0))
@@ -69,7 +70,8 @@ function run_conditional(device, model, seed; nsamples=2^18, pilot_draws=2^16)
     pilot = SC.run_method(:lais, nothing, model, seed+2_000_000;
         nsamples=pilot_draws, pilot=WIDTH_PILOT)
     proposal = fit_proposal(pilot.samples)
-    sampler = IS.prepare_sampler(Xoshiro(seed+3_000_000), IS.LogTarget(SC.logtarget),
+    rng = Threefry4x32(seed+3_000_000)
+    sampler = IS.prepare_sampler(rng, IS.LogTarget(SC.logtarget),
         model.data, IS.ImportanceSampling(proposal; nsamples))
     device === nothing || (sampler = device(sampler))
     samples = IS.importance_sample!(sampler)
@@ -97,7 +99,7 @@ function print_table(report; io=stdout)
         println(io)
     end
     println(io, "Times include initialization, all pilots, fitting, transfer, production and the final mean. Compilation and diagnostics are excluded.")
-    println(io, "Weight ESS is not tail-functional ESS. Moment checks use the unchanged archived reference and are not tail-coverage guarantees.\n")
+    println(io, "Weight ESS is not tail-functional ESS. Moment checks use the reference stored with the run and do not guarantee tail coverage.\n")
     meta = report["metadata"]
     println(io, "Julia ", meta["julia"], "; ", meta["threads"], " CPU threads; ", meta["blas_threads"], " BLAS threads.")
     println(io, "CPU: ", meta["cpu"], ".")
@@ -121,7 +123,7 @@ function benchmark(path; cuda=false, seeds=10101:10106, nsamples=2^18, pilot_dra
             (seed -> run_conditional(device, model, seed; nsamples, pilot_draws)) :
             (seed -> SC.run_method(:lais, device, model, seed; nsamples, pilot=WIDTH_PILOT)))
         for device in devices for conditional in (false, true)]
-    reference_file = joinpath(@__DIR__, "signal-background-results-2026-09-28-gates.toml")
+    reference_file = joinpath(@__DIR__, "signal-background-accuracy.toml")
     report = Dict{String,Any}("metadata"=>SC.metadata(), "nsamples"=>nsamples,
         "pilot_draws"=>pilot_draws, "width_pilot_draws"=>WIDTH_PILOT.nsamples,
         "seeds"=>collect(seeds), "method_order"=>[op.label for op in operations],
