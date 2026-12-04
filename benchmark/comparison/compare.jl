@@ -281,11 +281,18 @@ function moment_errors(row, reference)
     return (;mean_error,variance_error)
 end
 
-variance_z(row, reference) = haskey(row,"variance_mcse") ?
-    maximum(abs.(row["variance"] .- reference["variance"]) ./ row["variance_mcse"]) : missing
+variance_comparison_mcse(row, reference) =
+    hypot.(row["variance_mcse"], get(reference,"variance_mcse",0.0))
+
+function variance_z(row, reference)
+    haskey(row,"variance_mcse") || return missing
+    difference = abs.(row["variance"] .- reference["variance"])
+    return maximum(map((d,se) -> iszero(d) ? d : d/se,
+        difference, variance_comparison_mcse(row,reference)))
+end
 
 # A coordinate fails only when its variance error exceeds 30% and three
-# standard errors. Rows without a standard error keep the 30% rule.
+# combined standard errors. Rows without a run MCSE keep the 30% rule.
 function accurate_moments(row, reference)
     error = moment_errors(row,reference)
     error.mean_error <= 0.2 || return false
@@ -293,28 +300,33 @@ function accurate_moments(row, reference)
     haskey(row,"variance_mcse") || return error.variance_error <= 0.3
     difference = abs.(row["variance"] .- reference["variance"])
     return !any((abs.(row["variance"] ./ reference["variance"] .- 1) .> 0.3) .&
-                (difference .> 3 .* row["variance_mcse"]))
+                (difference .> 3 .* variance_comparison_mcse(row,reference)))
 end
 
-function reference(model; draws=8192, nchains=Threads.nthreads(:default))
+function reference(model; draws=8192, nchains=model.name == "signal-background" ? 512 : 8,
+                   seed=730_001)
     if model.name == "linear"
         X,y = model.data.X,model.data.y
         precision = cholesky(Symmetric(X'X + I/4))
         variance = diag(precision \ Matrix{Float64}(I,model.dimension,model.dimension))
         return Dict("mean"=>precision\(X'y), "variance"=>variance,
-                    "mcse"=>zeros(model.dimension), "kind"=>"analytic Gaussian posterior")
+                    "mcse"=>zeros(model.dimension), "variance_mcse"=>zeros(model.dimension),
+                    "kind"=>"analytic Gaussian posterior")
     end
     target = WhitenedTarget(model.data,laplace(model))
-    result = chains(:nuts,target,730_001,draws,2048,nchains; acceptance=0.95)
-    diagnostic = MCMCDiagnosticTools.ess_rhat(result.values;
-        autocov_method=MCMCDiagnosticTools.FFTAutocovMethod())
-    mcse = MCMCDiagnosticTools.mcse(result.values;
-        autocov_method=MCMCDiagnosticTools.FFTAutocovMethod())
+    result = chains(:nuts,target,seed,draws,2048,nchains; acceptance=0.95)
+    autocov_method = MCMCDiagnosticTools.FFTAutocovMethod()
+    diagnostic = MCMCDiagnosticTools.ess_rhat(result.values; autocov_method)
     maximum(diagnostic.rhat) < 1.01 || error("Reference Rhat failed for $(model.name)")
     result.divergences == 0 || error("Reference NUTS diverged for $(model.name)")
+    mcse = MCMCDiagnosticTools.mcse(result.values; autocov_method)
+    variance = vec(var(reshape(result.values,:,model.dimension); dims=1))
+    # Convert the autocorrelation-aware MCSE of the standard deviation to
+    # that of the variance by the delta method.
+    sd_mcse = MCMCDiagnosticTools.mcse(result.values; kind=std, autocov_method)
     return Dict("mean"=>vec(mean(result.values; dims=(1,2))),
-                "variance"=>vec(var(reshape(result.values,:,model.dimension); dims=1)),
-                "mcse"=>vec(mcse), "kind"=>"independent long NUTS run",
+                "variance"=>variance, "variance_mcse"=>2 .* sqrt.(variance) .* vec(sd_mcse),
+                "mcse"=>vec(mcse), "kind"=>"independent long NUTS run", "seed"=>seed,
                 "chain_means"=>[vec(mean(view(result.values,:,j,:);dims=1)) for j in 1:nchains],
                 "min_bulk_ess"=>minimum(diagnostic.ess),
                 "max_rhat"=>maximum(diagnostic.rhat), "draws_per_chain"=>draws,
@@ -423,7 +435,7 @@ function print_table(report; io=stdout, accuracy=false)
     println(io,"\nBold denotes the highest measured CPU rate per model. GPU results appear separately.")
     println(io,"\n† At least one retained NUTS transition diverged. ‡ At least one run had maximum R-hat above 1.01. § Weight ESS varied by more than a factor of ten across seeds.")
     println(io,has_mcse ?
-        "\n¶ At least one run exceeded a mean error of 0.2 posterior standard deviations, or a marginal variance error of both 30% and three standard errors. Importance rows use a delta-method variance standard error, which is low when one weight dominates. Rows without it keep the 30% rule. This is a per-run check, not a tail-accuracy guarantee." :
+        "\n¶ At least one run exceeded a mean error of 0.2 posterior standard deviations, or a marginal variance error of both 30% and three standard errors. Importance rows use a delta-method variance standard error, which is low when one weight dominates. The comparison includes reference variance uncertainty when recorded. Rows without a run standard error keep the 30% rule. This is a per-run check, not a tail-accuracy guarantee." :
         "\n¶ At least one run exceeded a mean error of 0.2 posterior standard deviations or a marginal variance error of 30%.")
     println(io,"\nEnsemble R-hat splits the sweep-mean time series, not the walkers. Settings below apply when recorded; archived ensemble runs used 4d walkers and rounded their pooled draw budget to complete sweeps.")
     ensemble_rows = [(name,label,first(report["models"][name]["runs"][label])) for name in names for label in labels
@@ -636,7 +648,7 @@ function compare(; cuda=false, cpu=true, resume=false, repeats=3, timing_samples
         record = get!(report["models"],model.name) do
             @info "Reference" model=model.name dimension=model.dimension
             ref = references !== nothing && haskey(references["models"],model.name) ?
-                  references["models"][model.name]["reference"] : reference(model; draws=reference_draws,nchains=8)
+                  references["models"][model.name]["reference"] : reference(model; draws=reference_draws)
             Dict{String,Any}("reference"=>ref,
                 "dimension"=>model.dimension,"observations"=>model.observations,
                 "runs"=>Dict{String,Any}())
