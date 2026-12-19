@@ -1,6 +1,15 @@
 # Changelog
 
-## Unreleased (0.0.2)
+## Unreleased
+
+## 0.0.2
+
+### Breaking changes
+
+- Replace `resample(rng, samples)` with `draws, next_rng = resample_next(rng, samples)`. Pass a PureRNGs stream and use the returned stream for the next draw.
+- Custom proposals implement `PureRNGs.rand_next(rng, proposal)` instead of `Random.rand` and return `(sample, next_rng)`.
+- Custom LAIS transitions return `(next_rng, failure)` from `transition!`. Return `nothing` as the second element on success.
+- Sampling and retargeting consume one `UInt64` from an explicit `Random.AbstractRNG` to seed Philox4x32. The same seed no longer reproduces 0.0.1 draws.
 
 ### Added
 
@@ -18,17 +27,15 @@
 
 ### Changed
 
-- Sampling and retargeting use PureRNGs on every backend. An explicit `Random.AbstractRNG` supplies one seed for compatibility. Device transfer preserves the native stream without reseeding.
+- Device transfer preserves the native random stream without reseeding.
 - Require PureRNGs 0.0.4 and, when loaded, Distributions 0.25.126 or later in the 0.25 series.
-- `resample_next` replaces `resample` and returns draws and the continued generator.
-- Custom proposals implement `PureRNGs.rand_next(rng, proposal)`, returning `(sample, next_rng)`.
 - Document batch-target sample ordering, including proposal banks and AMIS round concatenation.
 
 ### Fixed
 
 - Restore homogeneous continuous univariate mixtures and supported truncated distributions in CPU importance sampling. Score each mixture as one proposal and resolve narrow or remote truncation probabilities separately.
 - Preserve Float32 Gaussian conversion with older Distributions covariance aliases.
-- Retain completed RNG draws when a generic proposal transform fails, including nested products and static MIS.
+- Retain completed draws after a proposal transform fails or a later random buffer exhausts the stream.
 - Respect explicit Reactant client and device selection during preparation and compiled operations.
 - Reuse compiled Reactant operations across changes to RNG keys and stream positions.
 - Preserve the inferred type of the continued RNG in CUDA resampling.
