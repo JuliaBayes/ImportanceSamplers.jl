@@ -19,13 +19,15 @@
 ### Changed
 
 - Sampling and retargeting use PureRNGs on every backend. An explicit `Random.AbstractRNG` supplies one seed for compatibility. Device transfer preserves the native stream without reseeding.
-- Require PureRNGs 0.0.3 for faster CPU Float32 normal fills.
+- Require PureRNGs 0.0.4 and, when loaded, Distributions 0.25.126 or later in the 0.25 series.
 - `resample_next` replaces `resample` and returns draws and the continued generator.
 - Custom proposals implement `PureRNGs.rand_next(rng, proposal)`, returning `(sample, next_rng)`.
 - Document batch-target sample ordering, including proposal banks and AMIS round concatenation.
 
 ### Fixed
 
+- Restore homogeneous continuous univariate mixtures and supported truncated distributions in CPU importance sampling. Score each mixture as one proposal and resolve narrow or remote truncation probabilities separately.
+- Preserve Float32 Gaussian conversion with older Distributions covariance aliases.
 - Retain completed RNG draws when a generic proposal transform fails, including nested products and static MIS.
 - Respect explicit Reactant client and device selection during preparation and compiled operations.
 - Reuse compiled Reactant operations across changes to RNG keys and stream positions.

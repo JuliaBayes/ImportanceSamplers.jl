@@ -288,12 +288,39 @@ proposal = MvNormal(zeros(3), [1.0 0.6 0.0; 0.6 2.0 0.2; 0.0 0.2 1.0])
 algorithm = AMIS(proposal; rounds=4, round_size=2_000)
 ```
 
-Other normalized distributions remain generic CPU proposals.
-They do not gain adaptive or GPU support merely by loading the extension.
+### Mixtures and truncation
 
-A mixture distribution remains one atomic proposal.
-To expose its components to MIS, construct
-`ProposalBank(components(mixture), probs(mixture))` explicitly.
+Plain IS and static MIS accept a mixture as one CPU proposal.
+
+```julia
+using Distributions, ImportanceSamplers, PureRNGs
+
+q = MixtureModel([Normal(-1.0), Normal(1.0)], [0.35, 0.65])
+draws = importance_sample(Philox4x32(42), Normal(), ImportanceSampling(q; nsamples=10_000))
+```
+
+The denominator is the marginal density `0.35q₁(x) + 0.65q₂(x)`, regardless
+of which component generated the draw. A mixture occupies one slot in a bank.
+Use `ProposalBank(components(q), probs(q))` to assign separate proposal IDs.
+
+With PureRNGs 0.0.4 and Distributions 0.25.126 or later in the 0.25 series:
+
+| Proposal | Requirements |
+|:--|:--|
+| `truncated(d, lo, hi)` | Normal, LogNormal, Exponential, Laplace, Pareto or Rayleigh. One or both bounds, with positive probability. |
+| `MixtureModel` | One concrete continuous univariate component type. The six families above, their truncations, or Uniform, Weibull, Logistic, Gumbel, Frechet, Cauchy, TriangularDist, Gamma, Chisq, InverseGamma, Beta or TDist. |
+
+Use Float32 or Float64. Components must have valid parameters even at zero
+weight. The component type determines the sample precision. Bounds can widen
+it. These proposals also work in [products and transforms](@ref transforms-guide)
+on CPU. They do not support adaptation or accelerator transfer.
+
+For narrow intervals and remote tails, the sampler computes the proposal's
+log probability separately. A target that calls `logpdf` on a truncated
+distribution can still use an inaccurate normalization constant. For example,
+the conditional log density of a unit exponential on `[1000, 1001]` is
+`-(x - 1000) - log(-expm1(-1))` inside the interval. Draws can round to
+an endpoint when the interval approaches machine precision.
 
 ## Custom CPU proposals
 

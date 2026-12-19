@@ -1,7 +1,66 @@
 import Distributions
 import DensityInterface
 import LinearAlgebra: Symmetric, cholesky
+import SpecialFunctions: erf
 import Statistics: mean, var, cov
+
+@testset "atomic mixture and truncated draws follow the scalar stream" begin
+    left, right = Distributions.Normal(-1.0), Distributions.Normal(1.0)
+    mix = Distributions.MixtureModel([left, right], [0.35, 0.65])
+    marginal(x) = log(0.35 * Distributions.pdf(left, x) + 0.65 * Distributions.pdf(right, x))
+    cut = Distributions.truncated(Distributions.Normal(), -1.0, 1.0)
+    conditional(x) = -x^2 / 2 - log(sqrt(2π) * erf(1 / sqrt(2)))
+    for (q, target) in ((mix, marginal), (cut, conditional))
+        rng = Philox4x32(42, 17)
+        sampler = prepare_sampler(rng, target, ImportanceSampling(q; nsamples=31))
+        for _ in 1:2
+            result = importance_sample!(sampler)
+            expected = similar(result.samples)
+            for i in eachindex(expected)
+                expected[i], rng = rand_next(rng, q)
+            end
+            @test result.samples == expected
+            @test current_rng(sampler) == rng
+            @test maximum(abs, result.logweights) < 1e-13
+        end
+    end
+
+    # Two mixture draws fit. A failed bulk reservation must retain both.
+    r = Philox2x32(42)
+    span = rngposition(last(rand_next(r, mix)))
+    r = Philox2x32(42, 2^62 - 2span)
+    sampler = prepare_sampler(r, marginal, ImportanceSampling(mix; nsamples=3))
+    @test_throws SamplerExecutionError importance_sample!(sampler)
+    @test current_rng(sampler) == last(rand_next(r, mix, 2))
+end
+
+@testset "narrow and remote truncations preserve absolute weights" begin
+    lo, hi = 1.0, 1.0 + 1e-10
+    q = Distributions.truncated(Distributions.Normal(), lo, hi)
+    mass = Float64((erf(hi / sqrt(big(2))) - erf(lo / sqrt(big(2)))) / 2)
+    target(x) = -x^2 / 2 - log(sqrt(2π) * mass)
+    result = importance_sample(Philox4x32(42), target, ImportanceSampling(q; nsamples=32))
+    @test maximum(abs, result.logweights) < 1e-13
+
+    # These endpoints have identical Float64 logarithms, but different densities.
+    a, b = 1000.0, nextfloat(1000.0)
+    μ, σ = log(a), 1e-16
+    narrow = Distributions.truncated(Distributions.LogNormal(μ, σ), a, b)
+    z(x) = (log(big(x)) - μ) / σ
+    probability = (erf(z(b) / sqrt(big(2))) - erf(z(a) / sqrt(big(2)))) / 2
+    reference(x) = Float64(-z(x)^2 / 2 - log(x * σ * sqrt(2π) * probability))
+    result = importance_sample(Philox4x32(42), reference, ImportanceSampling(narrow; nsamples=16))
+    @test maximum(abs, result.logweights) < 1e-13
+
+    cuts = [Distributions.truncated(Distributions.Exponential(), a, a + 1) for a in (745.0, 1000.0)]
+    bank = ProposalBank([Distributions.MixtureModel(cuts, [0.2, 0.8]) for _ in 1:2])
+    marginal(x) = -(x - (x <= 746 ? 745 : 1000)) - log(-2 * expm1(-1.0))
+    sampler = prepare_sampler(Philox4x32(42), marginal, ImportanceSampling(bank; nsamples=32))
+    reverse!(Distributions.probs(bank.proposals[2]))
+    result = importance_sample!(sampler)
+    @test Set(result.provenance.proposal_id) == Set((1, 2))
+    @test maximum(abs, result.logweights) < 1e-13
+end
 
 @testset "native Gaussians convert to Distributions and prepare again" begin
     native = SphericalGaussian(1.0f0, 2.0f0)

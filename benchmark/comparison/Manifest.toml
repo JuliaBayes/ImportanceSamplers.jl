@@ -2,7 +2,7 @@
 
 julia_version = "1.13.3"
 manifest_format = "2.1"
-project_hash = "c22ccf9c14f0d54f6a8a9d05d44866632dd0f0af"
+project_hash = "4681e0ea082ed04be8d8f568bd5657187685ae04"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -1281,10 +1281,10 @@ version = "1.4.0"
 
 [[deps.PureRNGs]]
 deps = ["MLDataDevices", "PrecompileTools", "Random"]
-git-tree-sha1 = "e648d78ab2c143d08b2e8ec6de7bdb5bea340972"
+git-tree-sha1 = "2a6801ca9b7e6ba89537572cf9645a49cff96413"
 registries = "General"
 uuid = "2ccaadc3-3d9a-45d4-a2ec-95a2424790b7"
-version = "0.0.3"
+version = "0.0.4"
 
     [deps.PureRNGs.extensions]
     PureRNGsAMDGPUExt = "AMDGPU"

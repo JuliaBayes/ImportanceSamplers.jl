@@ -155,6 +155,13 @@ end
 TransformedProposal(base, transform) =
     _prepare_transformed_proposal(_prepare_proposal_input(base), transform)
 
+# Prepare normalization constants once without changing the law passed to rand_next.
+_proposal_density(proposal) = proposal
+_proposal_density(proposal::ProductProposal) =
+    ProductProposal(map(_proposal_density, proposal.blocks))
+_proposal_density(proposal::TransformedProposal) =
+    TransformedProposal(_proposal_density(proposal.base), proposal.transform, _PreparedProposalToken())
+
 struct _SphericalGaussianScale{T}
     scale::T
 end
