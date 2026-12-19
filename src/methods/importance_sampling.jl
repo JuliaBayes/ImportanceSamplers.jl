@@ -30,8 +30,10 @@ Generic CPU proposals need one draw operation and the normalized density for the
 `nsamples` must be a positive `Int` and is the exact number of samples
 returned by every run. Generic proposals execute on CPU; supported native
 proposals also support prepared accelerator execution. Loading Distributions.jl
-adds native conversion for `Uniform`, `Gamma`, `Normal`, conventional `MvNormal`,
-and supported Student-t forms. Native proposals include
+adds native conversion for `Uniform`, `Gamma`, `Laplace`, `Normal`, conventional
+`MvNormal`, and supported Student-t forms. See [Mixtures and truncation](@ref)
+for generic CPU proposals. Each mixture uses its marginal density.
+Native proposals include
 [`SphericalGaussian`](@ref), [`DiagonalGaussian`](@ref), [`FactorGaussian`](@ref),
 [`SphericalStudentT`](@ref), [`DiagonalStudentT`](@ref), [`FactorStudentT`](@ref),
 [`BoxUniform`](@ref), [`IndependentGamma`](@ref), and [`IndependentLaplace`](@ref).
@@ -968,13 +970,10 @@ function _single_proposal_result(sampler, execution, samples, logweights, transf
 end
 
 function _importance_sample_generic_cpu!(sampler, threaded)
+    density = _proposal_density(sampler.algorithm.proposal)
     samples = _draw_prepared_batch(sampler)
     target = _bind_prepared_target(sampler.target, samples)
-    log_type = _resolve_logweight_type(
-        target,
-        sampler.algorithm.proposal,
-        samples,
-    )
+    log_type = _resolve_logweight_type(target, density, samples)
     retention = _retention_plan(sampler.target)
     retained = _allocate_retained(retention, samples, _sample_count(samples), _sample_at(samples, 1))
     target = _bind_retained_target(target, retention, retained)
@@ -982,7 +981,7 @@ function _importance_sample_generic_cpu!(sampler, threaded)
         _evaluate_logweights_threaded(
             log_type,
             target,
-            sampler.algorithm.proposal,
+            density,
             samples,
             sampler.save_logtargets,
         )
@@ -990,7 +989,7 @@ function _importance_sample_generic_cpu!(sampler, threaded)
         _evaluate_logweights(
             log_type,
             target,
-            sampler.algorithm.proposal,
+            density,
             samples,
             sampler.save_logtargets,
         )
@@ -1112,17 +1111,41 @@ end
 function _draw_prepared_batch(sampler)
     proposal = sampler.algorithm.proposal
     nsamples = sampler.algorithm.nsamples
+    batch = _start_proposal_batch!(sampler, proposal, nsamples)
+    return _draw_proposal_range!(sampler, batch, proposal, 2:nsamples)
+end
+
+# The first draw determines the actual storage type, including widened bounds.
+function _start_proposal_batch!(sampler, proposal, nsamples)
     first_sample = _capture_sampler_failure(:proposal_draw, 1) do
         _draw_proposal!(sampler, proposal)
     end
     batch = _capture_sampler_failure(:proposal_draw, 1) do
         _allocate_batch(first_sample, nsamples)
     end
-    _capture_sampler_failure(:proposal_draw, 1) do
+    return _capture_sampler_failure(:proposal_draw, 1) do
         _store_sample!(batch, first_sample, 1)
     end
+end
 
-    for sample_index = 2:nsamples
+_supports_bulk_draw(proposal) = false
+
+function _draw_proposal_range!(sampler, batch, proposal, indices)
+    if _supports_bulk_draw(proposal) && length(indices) > 1 &&
+       applicable(PureRNGs.rand_next!, sampler.rng, proposal, batch)
+        dest = view(batch, indices)
+        try
+            _, sampler.rng = PureRNGs.rand_next!(sampler.rng, proposal, dest; threaded=sampler.threaded)
+            return batch
+        catch error
+            # A failed reservation consumes nothing. Replay scalar draws to retain
+            # the completed prefix and identify the first unavailable sample.
+            error isa PureRNGs.StreamExhausted || throw(
+                SamplerExecutionError(:proposal_draw, first(indices), CapturedException(error, catch_backtrace())),
+            )
+        end
+    end
+    for sample_index in indices
         _capture_sampler_failure(:proposal_draw, sample_index) do
             sample = _draw_proposal!(sampler, proposal)
             _store_sample!(batch, sample, sample_index)

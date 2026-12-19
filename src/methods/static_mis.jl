@@ -296,23 +296,17 @@ function _draw_static_mis_batch!(sampler, method_state::_PreparedStaticMIS)
         bank.cdf,
     )
 
-    first_slot = assignments[1]
-    first_sample = _capture_sampler_failure(:proposal_draw, 1) do
-        _draw_proposal!(sampler, bank.proposals[first_slot])
-    end
-    samples = _capture_sampler_failure(:proposal_draw, 1) do
-        _allocate_batch(first_sample, length(assignments))
-    end
-    _capture_sampler_failure(:proposal_draw, 1) do
-        _store_sample!(samples, first_sample, 1)
-    end
-
-    for sample_index = 2:length(assignments)
-        slot = assignments[sample_index]
-        _capture_sampler_failure(:proposal_draw, sample_index) do
-            sample = _draw_proposal!(sampler, bank.proposals[slot])
-            _store_sample!(samples, sample, sample_index)
-        end
+    first_proposal = bank.proposals[assignments[1]]
+    samples = _start_proposal_batch!(sampler, first_proposal, length(assignments))
+    # Only stratified assignments are sorted. Never reorder draws to group a bank.
+    grouped = method_state.design.assignment isa _StratifiedAssignment &&
+              _supports_bulk_draw(first_proposal)
+    i = 2
+    while i <= length(assignments)
+        slot = assignments[i]
+        j = grouped ? searchsortedlast(assignments, slot) : i
+        _draw_proposal_range!(sampler, samples, bank.proposals[slot], i:j)
+        i = j + 1
     end
 
     proposal_ids = Vector{Int}(undef, length(assignments))
@@ -363,7 +357,7 @@ end
     proposal_slot,
 ) where {T}
     value = DensityInterface.logdensityof(
-        @inbounds(bank.proposals[proposal_slot]),
+        bank.proposals[proposal_slot],
         sample)
     _validate_mixture_proposal_logdensity(value)
     return _convert_static_mis_logdensity(T, value)
@@ -517,15 +511,18 @@ end
 
 function _importance_sample_cpu!(sampler, method_state::_PreparedStaticMIS, threaded)
     execution = threaded ? _ThreadedCPUExecution() : _SerialCPUExecution()
+    bank = method_state.bank
+    densities = _ActiveProposalBank(map(_proposal_density, bank.proposals),
+        bank.logmasses, bank.cdf, bank.proposal_ids)
     samples, proposal_ids = _draw_static_mis_batch!(sampler, method_state)
     target = _bind_prepared_target(sampler.target, samples)
     log_type = _resolve_static_mis_logweight_type(
         target,
-        method_state.bank,
+        densities,
         samples)
     denominator = _StaticMISDenominatorEvaluator(
         log_type,
-        method_state.bank,
+        densities,
         sampler.random_buffers.assignments,
         method_state.design.denominator,
     )

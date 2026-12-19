@@ -1,8 +1,11 @@
 module ImportanceSamplersDistributionsExt
 
+import DensityInterface: logdensityof, logfuncdensity
 import Distributions
+import Distributions: logccdf, logcdf, logpdf
 import ImportanceSamplers
 import LinearAlgebra
+import LogExpFunctions: logsubexp, logsumexp
 import Statistics
 
 function _cpu_gaussian_location(proposal)
@@ -52,6 +55,66 @@ end
 ImportanceSamplers._default_mass_type(proposal::Distributions.Distribution) =
     float(eltype(proposal))
 
+const _Truncated = Distributions.Truncated{<:Union{
+    Distributions.Normal, Distributions.LogNormal, Distributions.Exponential,
+    Distributions.Laplace, Distributions.Pareto, Distributions.Rayleigh,
+}}
+const _Mixture = Distributions.MixtureModel{Distributions.Univariate,Distributions.Continuous}
+
+ImportanceSamplers._supports_bulk_draw(::Union{_Truncated,_Mixture}) = true
+
+function _conditional_logpdf(base, lo, hi)
+    # The cached CDF difference can lose the entire right tail. Subtract on
+    # the smaller side and resolve close endpoints once, outside the draw loop.
+    f = logccdf(base, lo) < -log(2) ? logccdf : logcdf
+    a, b = f(base, lo), f(base, hi)
+    logmass = if lo ≈ hi || isapprox(a, b; atol=sqrt(eps()), rtol=sqrt(eps()))
+        Float64(logsubexp(f(base, big(lo)), f(base, big(hi))))
+    else
+        logsubexp(a, b)
+    end
+    isfinite(logmass) || throw(ArgumentError("truncation requires finite log probability"))
+    return x -> logpdf(base, x) - logmass
+end
+
+function _conditional_logpdf(base::Distributions.Exponential, lo, hi)
+    # Shift to the lower bound before dividing by the scale.
+    d = convert(Distributions.Exponential{Float64}, base)
+    logmass = logcdf(d, hi - lo)
+    return x -> logpdf(d, x - lo) - logmass
+end
+
+function _conditional_logpdf(base::Distributions.LogNormal, lo, hi)
+    # Center log coordinates before division by a small scale. Adjacent x can
+    # have identical rounded logarithms but very different conditional densities.
+    μ, σ = Float64.(Distributions.params(base))
+    median = clamp(exp(μ), lo, hi)
+    anchor = isfinite(median) && median > 0 ? median : 1.0
+    center = Float64(μ - log(big(anchor)))
+    z(x) = abs(x - anchor) < anchor / 2 ? log1p((x - anchor) / anchor) : log(x) - log(anchor)
+    score = _conditional_logpdf(Distributions.Normal(center, σ), z(lo), z(hi))
+    return x -> x > 0 ? score(z(x)) - log(x) : -Inf
+end
+
+function ImportanceSamplers._proposal_density(q::_Truncated)
+    T = Distributions.partype(q)
+    lo, hi = Float64.(extrema(q))
+    score = _conditional_logpdf(q.untruncated, lo, hi)
+    return logfuncdensity(x -> lo <= x <= hi ? T(score(Float64(x))) : T(-Inf))
+end
+
+function ImportanceSamplers._proposal_density(q::_Mixture)
+    weights = Distributions.probs(q)
+    active = findall(!iszero, weights)
+    components = map(i -> ImportanceSamplers._proposal_density(Distributions.component(q, i)), active)
+    # PureRNGs selects in proportion to the weights, whose sum need not be exactly one.
+    logs = map(i -> log(weights[i]), active)
+    logs .-= log(sum(Float64, weights))
+    return logfuncdensity(x -> logsumexp(
+        logs[i] + logdensityof(components[i], x) for i in eachindex(logs)
+    ))
+end
+
 function ImportanceSamplers._prepare_proposal_input(proposal::Distributions.Uniform)
     return ImportanceSamplers.BoxUniform(Distributions.params(proposal)...)
 end
@@ -69,19 +132,20 @@ function ImportanceSamplers._prepare_proposal_input(proposal::Distributions.Norm
     return ImportanceSamplers.SphericalGaussian(location, scale)
 end
 
-function ImportanceSamplers._prepare_proposal_input(proposal::Distributions.IsoNormal)
+# Older Distributions releases restrict the covariance aliases to Float64.
+function ImportanceSamplers._prepare_proposal_input(proposal::Distributions.MvNormal{<:Real,<:Distributions.ScalMat})
     location = collect(Statistics.mean(proposal))
     scale = first(Statistics.std(proposal))
     return ImportanceSamplers.SphericalGaussian(location, scale)
 end
 
-function ImportanceSamplers._prepare_proposal_input(proposal::Distributions.DiagNormal)
+function ImportanceSamplers._prepare_proposal_input(proposal::Distributions.MvNormal{<:Real,<:Distributions.PDiagMat})
     location = collect(Statistics.mean(proposal))
     scales = collect(Statistics.std(proposal))
     return ImportanceSamplers.DiagonalGaussian(location, scales)
 end
 
-function ImportanceSamplers._prepare_proposal_input(proposal::Distributions.FullNormal)
+function ImportanceSamplers._prepare_proposal_input(proposal::Distributions.MvNormal{<:Real,<:Distributions.PDMat})
     location = collect(Statistics.mean(proposal))
     _, covariance = Distributions.params(proposal)
     factor = LinearAlgebra.cholesky(covariance)
