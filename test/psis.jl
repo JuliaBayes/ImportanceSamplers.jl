@@ -81,11 +81,13 @@ end
         psis(raw).diagnostics.tail_length,
         psis(raw; reff = 0.5).diagnostics.tail_length,
     ) == (67, 96)
+    @test psis(zeros(Float16, 65_536)).diagnostics.tail_length == 768
 end
 
 @testset "PSIS unavailable tail diagnostics" begin
     for (raw, status) in (
         ([0.0, -1.0, -Inf], :insufficient_tail),
+        (log.(1.0:25.0), :insufficient_tail),
         (zeros(128), :degenerate_tail),
         (vcat(fill(-Inf, 127), 0.0), :degenerate_tail),
         (vcat(fill(-Inf, 83), range(-4.0, 0.0; length = 17)), :degenerate_tail),

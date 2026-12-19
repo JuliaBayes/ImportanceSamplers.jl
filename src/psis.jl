@@ -112,10 +112,11 @@ function psis(
         _record_device_scalar_transfer!(transfers, logweights, T)
         maximum_logweight == -Inf && throw(AllZeroWeightsError())
         n = length(logweights)
-        m = floor(Int, min(n / 5, 3sqrt(n / efficiency)))
+        m = floor(Int, min(n / 5, 3sqrt(n / Float64(reff))))
         output = copy(logweights)
         threshold = n > 1 ? min(T(0.7), one(T) - inv(log10(T(n)))) : T(NaN)
-        k, status = if m < 5
+        # With fewer than six ratios the fitted quartile is the minimum.
+        k, status = if m < 6
             (T(NaN), :insufficient_tail)
         else
             _psis_smooth!(output, logweights, maximum_logweight, m, threaded, transfers)
