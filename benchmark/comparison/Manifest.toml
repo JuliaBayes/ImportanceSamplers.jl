@@ -2,7 +2,7 @@
 
 julia_version = "1.13.3"
 manifest_format = "2.1"
-project_hash = "2599e254ce0b8e302c946bdafd9fa2b4fa52639b"
+project_hash = "4681e0ea082ed04be8d8f568bd5657187685ae04"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -1281,9 +1281,8 @@ version = "1.4.0"
 
 [[deps.PureRNGs]]
 deps = ["MLDataDevices", "PrecompileTools", "Random"]
-git-tree-sha1 = "1a62e3e47d2e6c20cba35227b349aafcb0bed2f0"
-repo-rev = "426525c36300bc3108c51d3c56e81322a37b57d1"
-repo-url = "https://github.com/BJMCox/PureRNGs.jl"
+git-tree-sha1 = "2a6801ca9b7e6ba89537572cf9645a49cff96413"
+registries = "General"
 uuid = "2ccaadc3-3d9a-45d4-a2ec-95a2424790b7"
 version = "0.0.4"
 

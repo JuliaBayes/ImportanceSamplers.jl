@@ -27,7 +27,6 @@ TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
 [sources]
 EnsembleMCMC = {rev = "5fcb74c1a7c19bedf95795644fb6296901d25d0e", url = "https://github.com/JuliaBayes/EnsembleMCMC.jl"}
 ImportanceSamplers = {path = "../.."}
-PureRNGs = {rev = "426525c36300bc3108c51d3c56e81322a37b57d1", url = "https://github.com/BJMCox/PureRNGs.jl"}
 
 [compat]
 Distributions = "0.25.126"
