@@ -42,6 +42,18 @@ end
     result = importance_sample(Philox4x32(42), target, ImportanceSampling(q; nsamples=32))
     @test maximum(abs, result.logweights) < 1e-13
 
+    # Subtracting the distant mode rounds every point in this interval to the same value.
+    left = Distributions.truncated(Distributions.Laplace(1e16, 1.0), 0.0, 1.0)
+    result = importance_sample(Philox4x32(42), x -> x - log(expm1(1.0)),
+        ImportanceSampling(left; nsamples=16))
+    @test maximum(abs, result.logweights) < 1e-13
+
+    # The relative error of the leading normal tail approximation is below 1e-18.
+    far = Distributions.truncated(Distributions.Normal(-1e9, 1.0), 0.0, 1.0)
+    result = importance_sample(Philox4x32(42), x -> log(1e9) - 1e9x - x^2 / 2,
+        ImportanceSampling(far; nsamples=16))
+    @test maximum(abs, result.logweights) < 1e-13
+
     # These endpoints have identical Float64 logarithms, but different densities.
     a, b = 1000.0, nextfloat(1000.0)
     μ, σ = log(a), 1e-16

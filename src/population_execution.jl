@@ -359,9 +359,7 @@ end
 _reset_prepared_population!(::Nothing, state, record) =
     _reset_population_run!(state, state.run_bank, state.bank)
 function _fill_population_normals!(::Nothing, sampler::_PreparedImportanceSampler)
-    sampler.rng = _fill_population_normals!(sampler.rng, sampler.random_buffers;
-        threaded = sampler.threaded
-    )
+    _fill_population_normals!(sampler, sampler.random_buffers; threaded = sampler.threaded)
     return nothing
 end
 function _fill_population_normals!(rng, buffers; threaded = false)

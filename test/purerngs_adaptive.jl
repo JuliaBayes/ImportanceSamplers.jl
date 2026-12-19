@@ -54,6 +54,22 @@ LogDensityProblems.logdensity(::PureProductDensity, x) =
     end
 end
 
+@testset "Stream exhaustion retains completed draws" begin
+    r = PureRNGs.Philox2x32(42)
+    limit = 2^62
+    bank = ProposalBank([PureMISInterval(0.0), PureMISInterval(2.0)])
+    q = SphericalStudentT(5.0, 0.0, 1.0)
+    for (algorithm, prefix, failure) in (
+        (ImportanceSampling(bank; nsamples=3), last(PureRNGs.rand_next(r, Float64, 2)), SamplerExecutionError),
+        (AMIS(q; rounds=1, round_size=4), last(PureRNGs.randn_next(r, Float64, 4)), AMISRoundError),
+    )
+        rng = PureRNGs.Philox2x32(42, limit - PureRNGs.rngposition(prefix))
+        sampler = prepare_sampler(rng, Returns(0.0), algorithm)
+        @test_throws failure importance_sample!(sampler)
+        @test PureRNGs.rngposition(current_rng(sampler)) == limit
+    end
+end
+
 @testset "pure moment rounds retain bulk continuation across reuse" begin
     q = SphericalGaussian(zeros(3), 1.0)
     for method in (AMIS, NPMC)

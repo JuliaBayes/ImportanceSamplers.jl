@@ -65,13 +65,12 @@ gain = raw_errors.^2 .- smoothed_errors.^2
 )
 ```
 
-For these seeds, raw IS has RMSE 0.245 and PSIS has RMSE 0.182.
-The mean paired squared-error reduction is 0.0270, with Monte Carlo standard
-error 0.0111. This measures performance across repeated runs, not uncertainty
-in the target distribution or an error bar for one estimate.
+For these seeds, raw IS has RMSE 0.321 and PSIS has RMSE 0.182.
+The mean paired squared-error reduction is 0.0698 with Monte Carlo standard
+error 0.0438. The gain is small relative to its uncertainty across runs.
 
-PSIS lowers RMSE here but increases negative bias: the mean errors are -0.0782
-for raw IS and -0.147 for PSIS. The reduction in variance outweighs that bias.
+PSIS lowers the observed RMSE but increases negative bias: the mean errors
+are -0.0615 for raw IS and -0.138 for PSIS.
 PSIS does not guarantee lower error for every target, proposal, or functional.
 A wider or adapted proposal can address the sampling problem itself.
 PSIS instead reuses the draws already available.
@@ -103,7 +102,8 @@ successful fit lies below this threshold. It does not certify mode coverage,
 support, or Monte Carlo error for an arbitrary functional. A high estimate
 warns of instability, not proof that a proper target has an infinite integral.
 
-Too-short or degenerate tails and failed fits retain the raw weights. Their
+Tails with fewer than six ratios report `status=:insufficient_tail`.
+These tails, degenerate tails and failed fits retain the raw weights. Their
 shape diagnostic is `NaN` and `reliable=false`. An all-zero input throws
 [`AllZeroWeightsError`](@ref).
 

@@ -848,9 +848,7 @@ _moment_result_samples(::Nothing, sampler, workspace, transfers) =
 
 function _draw_moment_round!(sampler, ::Nothing, state, round_ids, target, round, execution)
     buffers = sampler.random_buffers
-    sampler.rng = _fill_moment_random_buffers!(sampler.rng, buffers, state.history;
-        threaded = sampler.threaded
-    )
+    _fill_moment_random_buffers!(sampler, buffers, state.history; threaded = sampler.threaded)
     _launch_moment_round!(sampler.algorithm, state, buffers, target, round_ids,
         round, execution, sampler.device, sampler.factor_execution)
 end

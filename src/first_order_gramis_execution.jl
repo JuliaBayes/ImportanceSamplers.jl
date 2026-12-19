@@ -2578,10 +2578,8 @@ _gramis_result_samples(::Nothing, sampler, samples, transfers) =
         transfers, sampler.threaded)
 
 function _sample_prepared_gramis_round!(::Nothing, sampler, state, target, round, execution)
-    sampler.rng = _fill_gramis_random_buffers!(sampler.rng, sampler.random_buffers, state,
-        round;
-        threaded = sampler.threaded
-    )
+    _fill_gramis_random_buffers!(sampler, sampler.random_buffers, state, round;
+        threaded = sampler.threaded)
     _launch_buffered_gramis_round!(
         sampler.random_buffers,
         state,

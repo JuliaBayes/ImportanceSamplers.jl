@@ -197,26 +197,15 @@ end
     return first_slot
 end
 
-function _compile_assignments!(rng, assignments, assignment, cdf)
+function _compile_assignments!(sampler, assignments, assignment, cdf)
     nsamples = length(assignments)
     for sample_index in eachindex(assignments)
-        assignments[sample_index], rng = let draw_rng = rng
-            _capture_sampler_failure(
-            :proposal_draw,
-            sample_index) do
-                uniform, next_rng = PureRNGs.rand_next(draw_rng, Float64)
-                slot = _static_mis_assignment(
-                assignment,
-                cdf,
-                    uniform,
-                sample_index,
-                nsamples,
-            )
-                slot, next_rng
+        assignments[sample_index] = _capture_sampler_failure(:proposal_draw, sample_index) do
+            uniform, sampler.rng = PureRNGs.rand_next(sampler.rng, Float64)
+            _static_mis_assignment(assignment, cdf, uniform, sample_index, nsamples)
         end
     end
-    end
-    return rng
+    return nothing
 end
 
 _mis_scheme_name(::_RandomAssignment, ::_FullMixtureDenominator) =
@@ -289,8 +278,8 @@ end
 function _draw_static_mis_batch!(sampler, method_state::_PreparedStaticMIS)
     bank = method_state.bank
     assignments = sampler.random_buffers.assignments
-    sampler.rng = _compile_assignments!(
-        sampler.rng,
+    _compile_assignments!(
+        sampler,
         assignments,
         method_state.design.assignment,
         bank.cdf,

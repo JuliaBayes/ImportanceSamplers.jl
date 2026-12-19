@@ -6,6 +6,7 @@ import Distributions: logccdf, logcdf, logpdf
 import ImportanceSamplers
 import LinearAlgebra
 import LogExpFunctions: logsubexp, logsumexp
+import SpecialFunctions: erfcx
 import Statistics
 
 function _cpu_gaussian_location(proposal)
@@ -63,7 +64,7 @@ const _Mixture = Distributions.MixtureModel{Distributions.Univariate,Distributio
 
 ImportanceSamplers._supports_bulk_draw(::Union{_Truncated,_Mixture}) = true
 
-function _conditional_logpdf(base, lo, hi)
+function _interval_logmass(base, lo, hi)
     # The cached CDF difference can lose the entire right tail. Subtract on
     # the smaller side and resolve close endpoints once, outside the draw loop.
     f = logccdf(base, lo) < -log(2) ? logccdf : logcdf
@@ -74,7 +75,49 @@ function _conditional_logpdf(base, lo, hi)
         logsubexp(a, b)
     end
     isfinite(logmass) || throw(ArgumentError("truncation requires finite log probability"))
+    return logmass
+end
+
+function _conditional_logpdf(base, lo, hi)
+    logmass = _interval_logmass(base, lo, hi)
     return x -> logpdf(base, x) - logmass
+end
+
+function _conditional_logpdf(d::Distributions.Laplace, lo, hi)
+    # Moving an external mode to the nearest bound only rescales the density.
+    μ, σ = Distributions.params(d)
+    base = Distributions.Laplace(clamp(μ, lo, hi), σ)
+    logmass = _interval_logmass(base, lo, hi)
+    return x -> logpdf(base, x) - logmass
+end
+
+function _conditional_logpdf(d::Distributions.Normal, lo, hi)
+    μ, σ = Float64.(Distributions.params(d))
+    anchor = clamp(μ, lo, hi)
+    a = (anchor - μ) / σ
+    # Measure both the quadratic and the integral relative to the nearest
+    # point to the mode. Absolute tail log densities can round to one value.
+    logscale = if abs(a) < 1
+        logpdf(d, anchor) - _interval_logmass(d, lo, hi)
+    else
+        -_normal_tail_logwidth(abs(a), σ, hi - lo)
+    end
+    return function (x)
+        t = (x - anchor) / σ
+        return logscale - t * (a + t / 2)
+    end
+end
+
+function _normal_tail_logwidth(a, σ, width)
+    w = width / σ
+    loss(t) = t * (a + t / 2)
+    # Avoid subtracting nearly equal scaled tails. For a ≥ 1 Simpson's
+    # relative error here is O(loss(w)^4).
+    if loss(w) < sqrt(sqrt(eps()))
+        return log(width) + log((1 + 4exp(-loss(w / 2)) + exp(-loss(w))) / 6)
+    end
+    tail(t) = erfcx(t / sqrt(2))
+    return log(σ) + log(sqrt(π / 2) * (tail(a) - exp(-loss(w)) * tail(a + w)))
 end
 
 function _conditional_logpdf(base::Distributions.Exponential, lo, hi)
