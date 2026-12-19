@@ -2,6 +2,46 @@
 
 ## Unreleased
 
+## 0.0.2
+
+### Breaking changes
+
+- Replace `resample(rng, samples)` with `draws, next_rng = resample_next(rng, samples)`. Pass a PureRNGs stream and use the returned stream for the next draw.
+- Custom proposals implement `PureRNGs.rand_next(rng, proposal)` instead of `Random.rand` and return `(sample, next_rng)`.
+- Custom LAIS transitions return `(next_rng, failure)` from `transition!`. Return `nothing` as the second element on success.
+- Sampling and retargeting consume one `UInt64` from an explicit `Random.AbstractRNG` to seed Philox4x32. The same seed no longer reproduces 0.0.1 draws.
+
+### Added
+
+- Native PureRNGs continuation across sampling, adaptation, transitions, and resampling.
+- `current_rng` snapshots prepared streams.
+- Retain mapped coordinates and Jacobians during importance draws without recording adaptation or MCMC trials.
+- Optional `save_logtargets=true` retains sampling-coordinate target log densities without reevaluation.
+- Native fixed-length HMC transitions and Hamiltonian adaptive importance sampling.
+- Optional local marginal-width adaptation for LAIS and HAIS.
+- Batched value/gradient callbacks for HMC and first-order GRAMIS accelerator execution.
+- Native proposal moments and scale-factor access, with optional Gaussian conversion to Distributions.jl.
+- Native Pareto-smoothed importance sampling with tail diagnostics and separate smoothed results.
+- Fitted pairwise quadratic transport with weighted moment or cached-score fitting.
+- Pilot-fitted score control variates for scalar weighted expectations.
+
+### Changed
+
+- Device transfer preserves the native random stream without reseeding.
+- Require PureRNGs 0.0.4 and, when loaded, Distributions 0.25.126 or later in the 0.25 series.
+- Document batch-target sample ordering, including proposal banks and AMIS round concatenation.
+
+### Fixed
+
+- Restore homogeneous continuous univariate mixtures and supported truncated distributions in CPU importance sampling. Score each mixture as one proposal and resolve narrow or remote truncation probabilities separately.
+- Preserve Float32 Gaussian conversion with older Distributions covariance aliases.
+- Retain completed draws after a proposal transform fails or a later random buffer exhausts the stream.
+- Respect explicit Reactant client and device selection during preparation and compiled operations.
+- Reuse compiled Reactant operations across changes to RNG keys and stream positions.
+- Preserve the inferred type of the continued RNG in CUDA resampling.
+- Fix accelerator AutoEnzyme gradients for reductions over sampled parameters.
+- Fix cold CUDA HMC execution with reduction-based target functions.
+
 ## 0.0.1
 
 Initial feature set. Requires Julia 1.13 or later.

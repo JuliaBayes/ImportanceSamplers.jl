@@ -301,8 +301,8 @@ The first command writes `ensemble-screen.toml`; the second writes
 The driver requires a completed screen for every requested model and move.
 To reuse an older screen without Gaussian replacement, restrict `only_methods`
 to `(:ensemble, :stretch, :snooker)`. Gaussian replacement needs a fresh screen.
-All six models reuse the references in `results-2026-09-17-comparison.toml`.
-Fresh references are generated only for models missing from that archive.
+New screens reuse the [updated signal-background reference](signal-background-accuracy.toml)
+and the other references from `results-2026-09-17-comparison.toml`.
 The September 22 refresh uses held-out seeds 9401–9403. Reproduce its protocol
 in a Julia session launched with `--threads=16 --project=benchmark/comparison`:
 
@@ -354,29 +354,55 @@ The scalar target serves CPU and CUDA. Diagnostics use these common sampling
 coordinates for every method. The benchmark omits parameter-independent density
 constants, so its log normalizer is not BAT's absolute evidence.
 
-To repeat the new model's non-ensemble measurements after the ensemble screen:
+To measure the non-ensemble methods against the updated reference:
 
 ```julia
 include("benchmark/comparison/compare.jl")
-references = SamplerComparison.TOML.parsefile("benchmark/comparison/ensemble-screen.toml")
+references = SamplerComparison.TOML.parsefile("benchmark/comparison/signal-background-accuracy.toml")
 SamplerComparison.compare(; selected=[6], cuda=true, references, seed_start=8501,
     only_methods=(:is, :amis, :dmpmc, :cais, :lais, :gramis, :nuts, :mh, :slice),
     pilot=(nsamples=4096, scale_limits=(0.25, 2.0)),
     output="benchmark/comparison/signal-background-results.toml")
 ```
 
-The report records both source CSV hashes. It does not infer from truth columns
-or event source labels. The reference used eight independent NUTS chains with
-8,192 retained draws each. Its maximum R-hat was 1.0004 and minimum bulk ESS
-was 23,801. The same reference checks every new-model sampler.
+The archived report records both source CSV hashes. The target does not use
+truth columns or event source labels. The archived reference used eight NUTS
+chains with 8,192 retained draws each. Its maximum R-hat was 1.0004 and minimum
+bulk ESS was 23,801.
 
 ### Variance check
 
-Coordinate 3 of this posterior has kurtosis 14.9. Its importance-sampling
-variance estimate depends on rare tail draws with large weights. Under the
-per-run 30% rule, every importance sampler fails on a few percent of seeds.
-The September 28 diagnosis measured these rates over seeds 8501–8512 and
-8601–8650:
+The variance of coordinate 3, the logit of the background mean, depends
+strongly on upper-tail draws. The archived reference of 0.3143 is low.
+Fresh comparisons use 512 NUTS chains with 8,192 draws each for this model.
+The chain count does not depend on Julia's thread count.
+
+Run the [accuracy comparison](signal_background_accuracy.jl) without
+repeating the archived timing measurements:
+
+```sh
+julia --threads=8 --project=benchmark/comparison \
+  benchmark/comparison/signal_background_accuracy.jl signal-background-accuracy.toml
+```
+
+The [accuracy artifact](signal-background-accuracy.toml) records the NUTS
+seed, the benchmark environment, and coordinate-3 variance and weight ESS for
+100 separate runs of IS and AMIS. Pass it as `references=TOML.parsefile(path)`
+to `compare` to reuse the reference. The variance is 0.3410 ± 0.0021 (MCSE).
+Each run uses 262,144 draws. Errors below use seeds 1001–1100 and include
+reference uncertainty.
+
+| CPU method | Signed coordinate-3 variance error ± SE | Median weight ESS |
+|:--|--:|--:|
+| IS | −10.2% ± 3.7% | 10,775 |
+| AMIS | −16.1% ± 0.9% | 60,594 |
+
+The signed errors show a shortfall that the per-run gate does not detect.
+Weight ESS does not measure variance precision. The archived timing
+reports retain their original reference and settings.
+
+The September 28 diagnosis measured the following per-run failure rates
+against the archived reference over seeds 8501–8512 and 8601–8650:
 
 | Sampler | CPU failures | CUDA failures |
 |:--|--:|--:|
@@ -390,19 +416,20 @@ Report failure rates over many seeds for tail-dominated coordinates.
 New importance-sampling rows therefore store `variance_mcse`, the delta-method
 standard error of each weighted variance. With normalized weights `w`, it is
 `sqrt(sum(w_i^2 * ((x_ik - mu_k)^2 - v_k)^2))`. A coordinate fails only when its
-variance error exceeds both 30% and three standard errors. The detailed table
-adds the maximum variance z, `|v_k - v_ref,k| / se_k`. MCMC rows and archived
-reports keep the 30% rule, so `--report` output for archived files is unchanged.
-The estimator treats the weights as fixed and sees only the drawn points. It is
-low under heavy-tailed weights and tends to zero when one weight dominates.
+variance error exceeds both 30% and three combined standard errors. The
+comparison uses `hypot(run_mcse, reference_mcse)` for independent estimates.
+The reference MCSE comes from the autocorrelation-aware standard deviation
+MCSE and the delta method. The detailed table divides the absolute variance
+error by that combined MCSE. Missing reference MCSE preserves the old
+comparison. Rows without a run MCSE keep the 30% rule.
+
+The run MCSE sees only the drawn points. It can be low under heavy-tailed
+weights and tends to zero when one weight dominates.
 In a 512-draw Gaussian test with infinite weight variance, its median was
 0.3–0.9 of the spread of the variance estimate over repeated runs. A
-low standard error makes the check stricter. This is a per-run diagnostic, not a
-tail-accuracy guarantee. The rule applies to every accuracy check that uses
-`accurate_moments`, including new batch and tuning runs.
-The standard error ignores reference error and misses unsampled tail mass, so
-the maximum variance z is not a calibrated normal score. Passing rows can show
-z values above 10 when their variance error is below 30%.
+low standard error makes the check stricter. The gate does not detect missed
+tail mass or replace signed comparisons over independent seeds. Passing rows
+can show z values above 10 when their variance error is below 30%.
 
 The [September 28 rerun](signal-background-results-2026-09-28-gates.md) of the
 importance-sampling rows reproduces every September 17 estimate, ESS, and
@@ -410,6 +437,36 @@ variance exactly. Only the gate result changes. LAIS-RAM CUDA seed 8501 now
 passes: its coordinate-3 variance error is 0.44, but only 1.3 standard errors.
 CAIS CPU seeds 8501 and 8502 still fail the mean check. Timings are
 provisional shared-host measurements at load average 114–123.
+
+### Conditional proposal at comparable CPU time
+
+Use the model-specific conditional proposal when coordinate-3 variance accuracy
+matters. Fit it to an independent AMIS pilot, then discard the pilot draws.
+The benchmark times the fit and fresh importance draws together. The conditional
+law models detector effects given the global parameters, including the background
+mean. General AMIS remains unchanged.
+
+```sh
+julia --threads=8 --project=benchmark/comparison \
+  benchmark/comparison/signal_background_time_accuracy.jl \
+  "$PWD/benchmark/comparison" conditional-time-results.toml
+```
+
+The [raw results](signal-background-time-accuracy.toml) record the source and
+environment. Timing seeds 1901–1906 select the conditional draw count without
+using accuracy. Seeds 2201–2300 compare both methods in alternating order
+against the same reference. Times are medians with interquartile ranges.
+
+| CPU method | Total draws | Signed variance error ± SE | Variance RMSE [95% interval] | Seconds [IQR] |
+|:--|--:|--:|--:|--:|
+| AMIS | 262,144 | −16.2% ± 0.9% | 17.6% [16.2%, 18.8%] | 0.097 [0.096, 0.101] |
+| Conditional fit + fresh IS | 98,304 | −2.0% ± 0.9% | 7.1% [6.3%, 7.9%] | 0.103 [0.072, 0.128] |
+
+The conditional budget includes 24,576 pilot draws and 73,728 retained draws.
+The paired bootstrap RMSE ratio is 0.40 [0.36, 0.46]. Error intervals include
+reference uncertainty. Median host allocation volume was 228 MB for the
+conditional fit and 102 MB for AMIS. These are CPU results for this model and
+functional, not a change to the archived ESS/s comparison.
 
 ## Independent width pilot
 

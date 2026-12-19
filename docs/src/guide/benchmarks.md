@@ -141,6 +141,10 @@ Signal-background uses the nine-parameter BAT paper model and its original
 37-event dataset. Its CAIS CPU and LAIS-RAM CUDA runs include failed moment
 checks, marked above. The detailed report also retains ensemble snooker's
 and DE's failed checks. Offline settings search is not timed.
+Against the [updated reference](https://github.com/JuliaBayes/ImportanceSamplers.jl/blob/main/benchmark/comparison/README.md#variance-check),
+IS and AMIS underestimate coordinate-3 variance by about 10% and 16% across
+100 seeds. The signal-background weight ESS/s cells above do not measure
+precision for that variance.
 
 The linear posterior is Gaussian, so a fitted Gaussian proposal leaves little
 room for adaptation to improve weight ESS. Follow-up CUDA runs used an independent
@@ -168,19 +172,31 @@ The comparison README gives the paired-run commands.
 
 ## Signal-background coverage
 
-The model-specific conditional proposal has a separate runner:
+For coordinate-3 variance, fit the model-specific conditional proposal from an
+AMIS pilot and draw fresh importance samples. This workflow remains
+benchmark-local. It does not change AMIS.
+
+On ARM Linux with eight Julia threads, 100 held-out seeds gave:
+
+| CPU method | Signed variance error ± SE | Variance RMSE | Median time |
+|:--|--:|--:|--:|
+| AMIS | −16.2% ± 0.9% | 17.6% | 97 ms |
+| Conditional fit + fresh IS | −2.0% ± 0.9% | 7.1% | 103 ms |
+
+Times include the pilot and fitting. See the [reproducer and uncertainty
+intervals](https://github.com/JuliaBayes/ImportanceSamplers.jl/blob/main/benchmark/comparison/README.md#conditional-proposal-at-comparable-cpu-time).
+The result concerns this model and functional, not tail accuracy in general.
+
+A separate runner uses a LAIS pilot for the conditional fit and compares it
+with LAIS-RAM on CPU or CUDA:
 
 ```sh
 julia --threads=16 --project=benchmark/comparison benchmark/comparison/signal_background_conditional.jl --cuda conditional-results.toml
 julia --project=benchmark/comparison benchmark/comparison/signal_background_conditional.jl --report conditional-results.toml
 ```
 
-It fits a conditional proposal from a CPU pilot, then compares independent production IS with LAIS.
-It is benchmark-local code, not a new public sampler.
-
-Its weight ESS is not tail-functional ESS.
-The archived moment reference and the independent coordinate-specific tail checks answer different questions.
-Passing those moment checks does not establish coverage of every tail functional.
+It fits the conditional proposal from the CPU pilot, then compares fresh
+importance draws with LAIS-RAM. Weight ESS does not measure variance accuracy.
 
 ## Additional benchmarks
 

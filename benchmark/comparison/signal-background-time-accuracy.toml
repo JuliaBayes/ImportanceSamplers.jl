@@ -1,0 +1,1915 @@
+seeds = [2201, 2202, 2203, 2204, 2205, 2206, 2207, 2208, 2209, 2210, 2211, 2212, 2213, 2214, 2215, 2216, 2217, 2218, 2219, 2220, 2221, 2222, 2223, 2224, 2225, 2226, 2227, 2228, 2229, 2230, 2231, 2232, 2233, 2234, 2235, 2236, 2237, 2238, 2239, 2240, 2241, 2242, 2243, 2244, 2245, 2246, 2247, 2248, 2249, 2250, 2251, 2252, 2253, 2254, 2255, 2256, 2257, 2258, 2259, 2260, 2261, 2262, 2263, 2264, 2265, 2266, 2267, 2268, 2269, 2270, 2271, 2272, 2273, 2274, 2275, 2276, 2277, 2278, 2279, 2280, 2281, 2282, 2283, 2284, 2285, 2286, 2287, 2288, 2289, 2290, 2291, 2292, 2293, 2294, 2295, 2296, 2297, 2298, 2299, 2300]
+selected = 98304
+
+[metadata]
+benchmark_sha256 = "08b9d3c9e9d9b4d6a4ed6aeb9b24bbe6f585af942b5f86d9886b5a7d354b7170"
+blas_threads = 1
+cpu = "unknown"
+julia = "1.13.3"
+manifest_sha256 = "fb2f792bd2028ea2051ab2697960ee42474bc53d4802c8440f0b1a16de94ac14"
+platform = "aarch64-linux-gnu"
+reference_sha256 = "4c8b1e85f5f4a1233b06ac766f27750b081f484138c2411032b710b635568c8a"
+revision = "67563a74e07d45dff3802c017a6038b62f4cbf25"
+script_sha256 = "eb9545e26c24009c11afb28489dd28d1b3570d985db6080236a9f69189291b43"
+"signal_background_conditional.jl_sha256" = "6bea36919d8dfab9ee8b378e8e00d127a619db75f30e1bc68f30eaa310ed2504"
+"signal_background_proposal.jl_sha256" = "d82a82029dae3000776550b3a3d9a4e30ac2f1e81922235c125c839a75b1bb6c"
+threads = 8
+word_size = 64
+
+    [metadata.data_sha256]
+    "sample_table.csv" = "53654377584b934fb4ceaf15ea6b24e85e59adf5d766391508ac22b64c432b78"
+    "summary_dataset_table.csv" = "a3c5b50c58b635233a5b84b09a247d05cbc80ee2b30de3b0a391882ff849904e"
+
+    [metadata.package_revisions]
+    EnsembleMCMC = "5fcb74c1a7c19bedf95795644fb6296901d25d0e"
+
+    [metadata.package_source_sha256]
+    "Project.toml" = "548370f2ce1d0044a4c0c60e101d89f07087a255cd7469f01d2bd6241a2e1722"
+    "ext/ImportanceSamplersCUDAExt.jl" = "1190d8be75c61bfd88eb1b75a3704cd80a83c2c59d9a632294cae1b633597d99"
+    "ext/ImportanceSamplersDistributionsExt.jl" = "9f7b94a188815a729217b3caaf6fe716a055b5aba38cd067321bec79dd5b2466"
+    "ext/ImportanceSamplersMetalExt.jl" = "11236f8ea8ab4d926f9de11257163ca1e715c2133d54823f8fd4cc47dc28668c"
+    "ext/ImportanceSamplersReactantExt.jl" = "1bae12964330e3b14c959f3e27e9bb747bd962c5067b845545480a625098b9f4"
+    "ext/reactant_gramis.jl" = "c7a1fd8bb976325ddf6aac4ea0e676778f726e49f323074b37bbe8fce24ba876"
+    "ext/reactant_lais.jl" = "50e1363aab208e88b09ce3e237705c2426fe7a2b3a76f51ce783080b014bfa35"
+    "src/ImportanceSamplers.jl" = "159cfaf16eaa48dee488b5b40938e1db1cb85f1a6480113b518ec693e131e61e"
+    "src/adaptive_gaussian.jl" = "37090c413101cec41195deab6288e5d8cd17ffc24e158dda9fe3e12378f0d0f7"
+    "src/adaptive_gaussian_execution.jl" = "598b622b76862a1eb3940c9ab77dfe099bf51a1b7c78e9acf9d60de0699b9298"
+    "src/amis_execution.jl" = "58cc2168c882fa7c2d268193644fc1703406dd206b5b283f5af3d46d5d820cbe"
+    "src/apis_execution.jl" = "480660ace1116c174806f965dcb2e15dfce57ba1b51715ac8b1894fe6f9b4e53"
+    "src/batched_gradients.jl" = "5b3d14adc013ef7de74af159944badeaa1b0f09a27998aefa85696c9ac7938af"
+    "src/batched_targets.jl" = "b1b80565d05325a85d30c1048c3d08871ac6f3795a56d45e2ec651ac328f464a"
+    "src/cais_execution.jl" = "a7c432321517efb3e6da9ded33b8bb0c616f789691fd8777bf964bdd11c80bb9"
+    "src/control_variates.jl" = "9aa52d1691ff80dfea11247ec39fdfaea1974b951c36a6400da4c5bec573607d"
+    "src/dm_pmc_execution.jl" = "ba51d3023c1921d7fe50a56d19e56d47e2f50f5542f38293e2edc360137c2b93"
+    "src/execution.jl" = "a5c41deb0b2199e83dea4f78e6bc41e43b792b3ac6a913d50710196b526e6cc6"
+    "src/first_order_gramis_execution.jl" = "84e89a6cfdbd95ced88ee4d2525499db0189d6ab11d3ffc96c9f28615572b180"
+    "src/fitted_transport.jl" = "3cb94b0110716916729b1dac4193805360f7a6b0848d664131c717f2319d2445"
+    "src/hais_execution.jl" = "e33594c1f5fe63ffc1565398808cb3fbb691fab1a4e255ce4d41c9e5f56b2c34"
+    "src/hamiltonian.jl" = "7980486210b1661648fc95c199b1a73cb54981f50606c7c49bceeaac06410e90"
+    "src/hamiltonian_device.jl" = "46c49e07e5ebbd5c762e62c36b33c0934192a5796c4ae854c5f96d8e8fa7e8c1"
+    "src/hamiltonian_integration.jl" = "94b2a2eb81d279b0e874c4fd46b0a38a3d9a1a279257002290113cc9c86bd9a9"
+    "src/independent_adaptation.jl" = "c4b00d54f3790136f8e1388903c18a1f1012aeb860755764970e11be848f08f1"
+    "src/independent_execution.jl" = "d88bceb3f032b6a9f04e2318f6465dd6998c9946f315fbb5f64a8daf3557b681"
+    "src/independent_population.jl" = "2e3f6ff708d2ccd39e644b8574c5aecfd24f99f0e5256636f561235b0499ef8c"
+    "src/independent_proposals.jl" = "4e5cbc5a828fa925655ea7e70af50a8806a7988a55ee758300ff746099932b02"
+    "src/lais_execution.jl" = "5089c5510b8b69883453d1f4437059f4b87dd593e1c237d269df41ea37e66889"
+    "src/laplace_execution.jl" = "3d0ee479f00a0db6cecbe2accbfdf08655e7c88a5ea6733a200cebc2aae422de"
+    "src/laplace_proposals.jl" = "4fb36816b2b87f8c36ab7cf2a56f8d859280208cdb812956e5576c55f805d421"
+    "src/lower_width_adaptation.jl" = "bb5ac7d4cf5b183a9dddf4973b6e323f79d2c80221725951d7c195e98f09ceba"
+    "src/mcmc_transition_kernels.jl" = "ecc7bc71669ca879649e109446f7f73b5a99fda8ca5329aabaa4b033dbb940f6"
+    "src/mcmc_transitions.jl" = "f652d14c194ae2b5ab5e8ea192d07516f6ff1616c3e3a25803dd008ac6ab3c07"
+    "src/methods/amis.jl" = "6c2aa0f6b90301e3b501572a3c5f95be55e381b853a61c83ccca1b0c6e98526a"
+    "src/methods/apis.jl" = "ffb16d4681f2f876ede9e749db7afe39294b98273468f7bd0321c189ce5c187b"
+    "src/methods/cais.jl" = "c848adc6e453e1d6cc3f07d2eebc0cb8e7c915dd4adc2fe14c917e855ff3733c"
+    "src/methods/dm_pmc.jl" = "8b07472af6d1bd5e5921255b313a6df0ec0666f258a66be6d159bbdfb3555d58"
+    "src/methods/first_order_gramis.jl" = "071b51fb66e09af23bed1442d6c00804286b01e8a290c65712e6dcb5d13194a4"
+    "src/methods/hais.jl" = "693a165e378e6c0b1464300db525e9b5a27817bc4f69345c0d295d7cff91b2dd"
+    "src/methods/importance_sampling.jl" = "8d5887cb0bf13d2001ebd3bd806c6ec323f2f9971ca8ee6bece43e583f2a625c"
+    "src/methods/lais.jl" = "a3b66c1047f179e7d4dc8d0d1d8f29973c36ba1b28b90db02c2982de7623e5c6"
+    "src/methods/npmc.jl" = "ca6f2c776c039ca87cdc684dc41abfb63f70058404083ac2317e641c55eaa12d"
+    "src/methods/static_mis.jl" = "1b1e866e1ac5f9b2622a843d63fb8f2a764bd89aea349e4cf3c6399df1a6132f"
+    "src/mis_execution.jl" = "8c5d869eda23d94a2954d49477efd4e0d2ffe14ec43a1bb4308c2aa9aacb9bd6"
+    "src/named_derivatives.jl" = "52f639b76a036fc8a342890465de2042363f1405029ce2ea276970f969c0b061"
+    "src/named_parameters.jl" = "b8cc91d1607efcf058e159a5020f7e83adaac45f5bc5cdcb7ffe4615fff11458"
+    "src/native_execution.jl" = "12e515748a81d88f3cac614ff6e98f245cbedaba6b902ccf7c7d1e912e54cf1f"
+    "src/npmc_execution.jl" = "9bfb60ed7e744c4ff1d582b29a714982bf2700187d74eaa008d59b2a4cdebf94"
+    "src/population_covariance.jl" = "e2bdef209e7c32d2d2e6ac0db5dc739dd010c61ff077cff8ef1579fcb9a6dddd"
+    "src/population_execution.jl" = "5b49d2ae1826099ccd765f7cbf37dc684174bedb816cb87330e17be7fb397db4"
+    "src/population_preparation.jl" = "65febe1c62a6dd29bb8bc657c84d8913e53efcd38ef16d307295d9ec551779e7"
+    "src/proposal_banks.jl" = "f6d7b82596a87a838ad435e347f792d55dafbd9d2c04d2b8b68315a0bc43b858"
+    "src/proposal_composition.jl" = "fca1db8bd4f205782c3da14a1644ef115e2bcbc8580bb44d60adf9055742c772"
+    "src/proposal_statistics.jl" = "34d65c1f4114915c9fff3b55809bcb9a053c5bad99bf9aed5425efd72f2a5e04"
+    "src/proposals.jl" = "61d15105c9a83c98d7b2e0c857ea74ed2532d1c3050d54a26e4be61bfe45d483"
+    "src/psis.jl" = "45f7db576e9968e3131bf62ca3949ad4f8c419b8e4bcd84bf1bc522b8c9bae85"
+    "src/pure_proposals.jl" = "40efcaa2077100e84f9ebacbaea7857a760f79a7e25d578589e5685e055c4a13"
+    "src/resampling.jl" = "129db5129dbf0080d12fdeaa6ad5f05ca6e47bbe5fee9369ef28b7fd5b7ad2ac"
+    "src/results.jl" = "e2884a8a5ae17dd84ff0f028ab20f2ed279e43e7d7ef795d88291ea82a86c554"
+    "src/retained_coordinates.jl" = "33713640d86660431227bdb59a6e25a41868dd0add1800d120e28bd8140e5f5c"
+    "src/sample_metropolis_hastings.jl" = "dcbb46aff72357c2a8a7efc525a0b6015b2a11d7eb5bb4ffce2012d9e565df30"
+    "src/static_mis_execution.jl" = "753b894ea625c03d06ab89ce409517a6596822484ed0cbb68f9a3d927c5b8ece"
+    "src/statistics.jl" = "45997e97b1b4728d2628bd3bf2f73962233a52f789f0c92bfd034c89d279aa2e"
+    "src/storage.jl" = "b4865e7b393a77d9cbd40907686e3aba9030442ef3060f8c480e3adae7c01a06"
+    "src/student_t_range.jl" = "a8c51d465a19e22f5f30ce910ed97658b5419e43dcbe1b7e03aa66a68ce463a9"
+    "src/target_derivatives.jl" = "089b08658283edc187a2d28bf879dd85b7df536ceec787ce124492cb18089fe9"
+    "src/targets.jl" = "f64cadf1af9d1723c04bd4d5d89ab597b8dae0f37ca6879f56fce393e45108d7"
+    "src/transforms.jl" = "64b6aae7fffb2f2e1b6d6662e053ad8453b84c9c921f8517e05e8e617ff88de4"
+
+    [metadata.packages]
+    AbstractMCMC = "5.16.0"
+    AdvancedHMC = "0.8.7"
+    AdvancedMH = "0.8.10"
+    BenchmarkTools = "1.8.0"
+    CUDA = "6.4.0"
+    Distributions = "0.25.131"
+    EnsembleMCMC = "0.0.2"
+    FFTW = "1.10.0"
+    ForwardDiff = "1.4.6"
+    ImportanceSamplers = "0.0.2"
+    LinearAlgebra = "1.13.0"
+    LogDensityProblems = "2.2.0"
+    MCMCDiagnosticTools = "0.3.19"
+    MLDataDevices = "1.17.10"
+    Optim = "2.3.2"
+    Pkg = "1.13.0"
+    Printf = "1.11.0"
+    PureRNGs = "0.0.3"
+    Random = "1.11.0"
+    Random123 = "1.7.1"
+    SHA = "1.0.0"
+    SliceSampling = "0.7.12"
+    Statistics = "1.11.5"
+    TOML = "1.0.3"
+
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.0967844
+seed = 2201
+variance = 0.27950254785627854
+[[runs]]
+allocations = 4198
+arm = "conditional"
+budget = 98304
+bytes = 243180952
+seconds = 0.08338598
+seed = 2201
+variance = 0.3299199870289759
+[[runs]]
+allocations = 4219
+arm = "conditional"
+budget = 98304
+bytes = 244555920
+seconds = 0.133258759
+seed = 2202
+variance = 0.3374471435219355
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.097120368
+seed = 2202
+variance = 0.3469980943721776
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.100504662
+seed = 2203
+variance = 0.31121297763090555
+[[runs]]
+allocations = 3820
+arm = "conditional"
+budget = 98304
+bytes = 218464224
+seconds = 0.125105019
+seed = 2203
+variance = 0.32894630026852567
+[[runs]]
+allocations = 4177
+arm = "conditional"
+budget = 98304
+bytes = 241737384
+seconds = 0.077432276
+seed = 2204
+variance = 0.3315069252914035
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.153815046
+seed = 2204
+variance = 0.26594914923250823
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.0970636
+seed = 2205
+variance = 0.2686724248370619
+[[runs]]
+allocations = 4030
+arm = "conditional"
+budget = 98304
+bytes = 232101408
+seconds = 0.13027021
+seed = 2205
+variance = 0.35739985859859863
+[[runs]]
+allocations = 3988
+arm = "conditional"
+budget = 98304
+bytes = 229412328
+seconds = 0.077073875
+seed = 2206
+variance = 0.30626811645068835
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.154106406
+seed = 2206
+variance = 0.2673513004444475
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.096405808
+seed = 2207
+variance = 0.26581556925759
+[[runs]]
+allocations = 3862
+arm = "conditional"
+budget = 98304
+bytes = 221087520
+seconds = 0.128273503
+seed = 2207
+variance = 0.374349138358667
+[[runs]]
+allocations = 3799
+arm = "conditional"
+budget = 98304
+bytes = 216958136
+seconds = 0.068982439
+seed = 2208
+variance = 0.37875277385478284
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.10068591
+seed = 2208
+variance = 0.29626537619844423
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.152546019
+seed = 2209
+variance = 0.269390682801226
+[[runs]]
+allocations = 4198
+arm = "conditional"
+budget = 98304
+bytes = 243113632
+seconds = 0.076680722
+seed = 2209
+variance = 0.32430848315396643
+[[runs]]
+allocations = 3904
+arm = "conditional"
+budget = 98304
+bytes = 223843920
+seconds = 0.123833977
+seed = 2210
+variance = 0.3087030822779519
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.095794863
+seed = 2210
+variance = 0.2723012356108037
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.099838036
+seed = 2211
+variance = 0.3041128397372735
+[[runs]]
+allocations = 3778
+arm = "conditional"
+budget = 98304
+bytes = 215580864
+seconds = 0.123088376
+seed = 2211
+variance = 0.34201599335639726
+[[runs]]
+allocations = 4051
+arm = "conditional"
+budget = 98304
+bytes = 233477720
+seconds = 0.071935211
+seed = 2212
+variance = 0.3042869891380905
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.099604629
+seed = 2212
+variance = 0.32222991360594383
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.152152611
+seed = 2213
+variance = 0.28739853412589245
+[[runs]]
+allocations = 3757
+arm = "conditional"
+budget = 98304
+bytes = 214203336
+seconds = 0.069960904
+seed = 2213
+variance = 0.3263779240721945
+[[runs]]
+allocations = 3736
+arm = "conditional"
+budget = 98304
+bytes = 212891336
+seconds = 0.128110175
+seed = 2214
+variance = 0.33318598907614144
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.096883633
+seed = 2214
+variance = 0.2684940380756289
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.100820342
+seed = 2215
+variance = 0.25129331785525755
+[[runs]]
+allocations = 3841
+arm = "conditional"
+budget = 98304
+bytes = 219770784
+seconds = 0.125490779
+seed = 2215
+variance = 0.32397326358506384
+[[runs]]
+allocations = 3967
+arm = "conditional"
+budget = 98304
+bytes = 228038192
+seconds = 0.07075377
+seed = 2216
+variance = 0.31755608342786557
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.099679188
+seed = 2216
+variance = 0.25942328845491197
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.151646338
+seed = 2217
+variance = 0.27520203201677557
+[[runs]]
+allocations = 3841
+arm = "conditional"
+budget = 98304
+bytes = 219703720
+seconds = 0.07251502
+seed = 2217
+variance = 0.3561033237869731
+[[runs]]
+allocations = 3967
+arm = "conditional"
+budget = 98304
+bytes = 228099560
+seconds = 0.128481375
+seed = 2218
+variance = 0.33553612469453126
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.095596111
+seed = 2218
+variance = 0.2574259120403052
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.100334965
+seed = 2219
+variance = 0.3200013249229939
+[[runs]]
+allocations = 4135
+arm = "conditional"
+budget = 98304
+bytes = 239108840
+seconds = 0.130435843
+seed = 2219
+variance = 0.3220714420609142
+[[runs]]
+allocations = 3820
+arm = "conditional"
+budget = 98304
+bytes = 218396840
+seconds = 0.072080107
+seed = 2220
+variance = 0.3314345982323646
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.151531106
+seed = 2220
+variance = 0.4218290960430935
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.095690734
+seed = 2221
+variance = 0.30647516259446533
+[[runs]]
+allocations = 4051
+arm = "conditional"
+budget = 98304
+bytes = 233479256
+seconds = 0.131028227
+seed = 2221
+variance = 0.34255491537310223
+[[runs]]
+allocations = 3715
+arm = "conditional"
+budget = 98304
+bytes = 211447256
+seconds = 0.066549028
+seed = 2222
+variance = 0.32918412643101186
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.095829358
+seed = 2222
+variance = 0.26465350091194795
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.095443982
+seed = 2223
+variance = 0.29095947276561257
+[[runs]]
+allocations = 3778
+arm = "conditional"
+budget = 98304
+bytes = 215647608
+seconds = 0.127848287
+seed = 2223
+variance = 0.3332538150377745
+[[runs]]
+allocations = 3862
+arm = "conditional"
+budget = 98304
+bytes = 221090464
+seconds = 0.070496297
+seed = 2224
+variance = 0.30979308064303124
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.095627119
+seed = 2224
+variance = 0.27879312867940065
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.095650575
+seed = 2225
+variance = 0.2905107181283629
+[[runs]]
+allocations = 4009
+arm = "conditional"
+budget = 98304
+bytes = 230850008
+seconds = 0.129463585
+seed = 2225
+variance = 0.39508213270303816
+[[runs]]
+allocations = 4135
+arm = "conditional"
+budget = 98304
+bytes = 239051760
+seconds = 0.074132558
+seed = 2226
+variance = 0.35136584019674166
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.099293428
+seed = 2226
+variance = 0.31314064328097013
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.152218531
+seed = 2227
+variance = 0.2947760534625132
+[[runs]]
+allocations = 4030
+arm = "conditional"
+budget = 98304
+bytes = 232102560
+seconds = 0.074163278
+seed = 2227
+variance = 0.36400177243968157
+[[runs]]
+allocations = 3841
+arm = "conditional"
+budget = 98304
+bytes = 219713128
+seconds = 0.12439689
+seed = 2228
+variance = 0.32913659549576935
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.094766222
+seed = 2228
+variance = 0.2688314146283787
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.100260469
+seed = 2229
+variance = 0.27319732141579006
+[[runs]]
+allocations = 3736
+arm = "conditional"
+budget = 98304
+bytes = 212829712
+seconds = 0.12255103
+seed = 2229
+variance = 0.3298639363218539
+[[runs]]
+allocations = 3820
+arm = "conditional"
+budget = 98304
+bytes = 218330992
+seconds = 0.068119366
+seed = 2230
+variance = 0.326165820627875
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.095605582
+seed = 2230
+variance = 0.27356191170047517
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.155443464
+seed = 2231
+variance = 0.2704280529545719
+[[runs]]
+allocations = 3904
+arm = "conditional"
+budget = 98304
+bytes = 223905672
+seconds = 0.072538604
+seed = 2231
+variance = 0.33343421820150493
+[[runs]]
+allocations = 4093
+arm = "conditional"
+budget = 98304
+bytes = 236234824
+seconds = 0.12734227
+seed = 2232
+variance = 0.3251599887018452
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.095899535
+seed = 2232
+variance = 0.28009924588042406
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.094823374
+seed = 2233
+variance = 0.287040506173291
+[[runs]]
+allocations = 3841
+arm = "conditional"
+budget = 98304
+bytes = 219709032
+seconds = 0.123566456
+seed = 2233
+variance = 0.31082436146730774
+[[runs]]
+allocations = 3988
+arm = "conditional"
+budget = 98304
+bytes = 229344688
+seconds = 0.070467241
+seed = 2234
+variance = 0.3770851642113328
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.094919822
+seed = 2234
+variance = 0.2736202164547323
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.156801226
+seed = 2235
+variance = 0.2729604110474782
+[[runs]]
+allocations = 4177
+arm = "conditional"
+budget = 98304
+bytes = 241741928
+seconds = 0.079451414
+seed = 2235
+variance = 0.33493780547437346
+[[runs]]
+allocations = 4072
+arm = "conditional"
+budget = 98304
+bytes = 234978496
+seconds = 0.129084577
+seed = 2236
+variance = 0.38437359485299644
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.095213006
+seed = 2236
+variance = 0.3105263630648456
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.100465078
+seed = 2237
+variance = 0.2824747622620484
+[[runs]]
+allocations = 3778
+arm = "conditional"
+budget = 98304
+bytes = 215706608
+seconds = 0.126072572
+seed = 2237
+variance = 0.3855170682800432
+[[runs]]
+allocations = 3820
+arm = "conditional"
+budget = 98304
+bytes = 218337520
+seconds = 0.068776359
+seed = 2238
+variance = 0.31908265958283183
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.096587696
+seed = 2238
+variance = 0.2656399940050896
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.155647624
+seed = 2239
+variance = 0.2666996177232084
+[[runs]]
+allocations = 3967
+arm = "conditional"
+budget = 98304
+bytes = 227971896
+seconds = 0.074756015
+seed = 2239
+variance = 0.299162402385057
+[[runs]]
+allocations = 4114
+arm = "conditional"
+budget = 98304
+bytes = 237677368
+seconds = 0.127973246
+seed = 2240
+variance = 0.3155955907319357
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.095998255
+seed = 2240
+variance = 0.26426009092942765
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.0965276
+seed = 2241
+variance = 0.28905338473626385
+[[runs]]
+allocations = 4198
+arm = "conditional"
+budget = 98304
+bytes = 243238736
+seconds = 0.133776488
+seed = 2241
+variance = 0.33553161675634996
+[[runs]]
+allocations = 4072
+arm = "conditional"
+budget = 98304
+bytes = 234920648
+seconds = 0.07374635
+seed = 2242
+variance = 0.35159412995474465
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.101204599
+seed = 2242
+variance = 0.26180426405409285
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.152217283
+seed = 2243
+variance = 0.28079966693502145
+[[runs]]
+allocations = 3799
+arm = "conditional"
+budget = 98304
+bytes = 217024176
+seconds = 0.071727019
+seed = 2243
+variance = 0.3311267625065538
+[[runs]]
+allocations = 3883
+arm = "conditional"
+budget = 98304
+bytes = 222597000
+seconds = 0.127696862
+seed = 2244
+variance = 0.35679506698498104
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.096807984
+seed = 2244
+variance = 0.3048982239523562
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.100780311
+seed = 2245
+variance = 0.3027081812404823
+[[runs]]
+allocations = 4156
+arm = "conditional"
+budget = 98304
+bytes = 240429352
+seconds = 0.128061887
+seed = 2245
+variance = 0.36266759680881694
+[[runs]]
+allocations = 4135
+arm = "conditional"
+budget = 98304
+bytes = 239054576
+seconds = 0.073562638
+seed = 2246
+variance = 0.3146127525144045
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.099364724
+seed = 2246
+variance = 0.2751568803928608
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.151962211
+seed = 2247
+variance = 0.3025462284629998
+[[runs]]
+allocations = 3988
+arm = "conditional"
+budget = 98304
+bytes = 229342768
+seconds = 0.074797904
+seed = 2247
+variance = 0.3253069637058557
+[[runs]]
+allocations = 4030
+arm = "conditional"
+budget = 98304
+bytes = 232167768
+seconds = 0.130440163
+seed = 2248
+variance = 0.31799298497791245
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.096351312
+seed = 2248
+variance = 0.2587408698673667
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.096086352
+seed = 2249
+variance = 0.30047393548610557
+[[runs]]
+allocations = 3715
+arm = "conditional"
+budget = 98304
+bytes = 211514768
+seconds = 0.127115005
+seed = 2249
+variance = 0.3688519774108306
+[[runs]]
+allocations = 4030
+arm = "conditional"
+budget = 98304
+bytes = 232165656
+seconds = 0.071526219
+seed = 2250
+variance = 0.39042575800030543
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.101091287
+seed = 2250
+variance = 0.33749050510288564
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.151865987
+seed = 2251
+variance = 0.27911640805269555
+[[runs]]
+allocations = 3841
+arm = "conditional"
+budget = 98304
+bytes = 219780512
+seconds = 0.071610475
+seed = 2251
+variance = 0.35636653903342774
+[[runs]]
+allocations = 3820
+arm = "conditional"
+budget = 98304
+bytes = 218335600
+seconds = 0.1235142
+seed = 2252
+variance = 0.32676908088342715
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.096593584
+seed = 2252
+variance = 0.2711250966497575
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.100234581
+seed = 2253
+variance = 0.2652367134951481
+[[runs]]
+allocations = 3883
+arm = "conditional"
+budget = 98304
+bytes = 222459736
+seconds = 0.124875226
+seed = 2253
+variance = 0.33551158296877753
+[[runs]]
+allocations = 4534
+arm = "conditional"
+budget = 98304
+bytes = 265138720
+seconds = 0.078485813
+seed = 2254
+variance = 0.3095754923003301
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.095626223
+seed = 2254
+variance = 0.3054728981936161
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.15702065
+seed = 2255
+variance = 0.2645053324306358
+[[runs]]
+allocations = 3862
+arm = "conditional"
+budget = 98304
+bytes = 221153112
+seconds = 0.07531384
+seed = 2255
+variance = 0.338058284010633
+[[runs]]
+allocations = 3988
+arm = "conditional"
+budget = 98304
+bytes = 229347568
+seconds = 0.126623997
+seed = 2256
+variance = 0.3043697935979429
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.096126928
+seed = 2256
+variance = 0.26907693295921886
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.095757359
+seed = 2257
+variance = 0.2771448201072464
+[[runs]]
+allocations = 4261
+arm = "conditional"
+budget = 98304
+bytes = 247244552
+seconds = 0.132935334
+seed = 2257
+variance = 0.3073569830983586
+[[runs]]
+allocations = 3799
+arm = "conditional"
+budget = 98304
+bytes = 216952632
+seconds = 0.06836711
+seed = 2258
+variance = 0.35766665227995664
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.099467572
+seed = 2258
+variance = 0.31542678160649357
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.151266369
+seed = 2259
+variance = 0.27913609518029003
+[[runs]]
+allocations = 4198
+arm = "conditional"
+budget = 98304
+bytes = 243099872
+seconds = 0.077469524
+seed = 2259
+variance = 0.32285205982084986
+[[runs]]
+allocations = 3925
+arm = "conditional"
+budget = 98304
+bytes = 225285952
+seconds = 0.131259204
+seed = 2260
+variance = 0.3175510517481746
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.095419215
+seed = 2260
+variance = 0.26589266794213473
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.096613648
+seed = 2261
+variance = 0.2717862517261513
+[[runs]]
+allocations = 4114
+arm = "conditional"
+budget = 98304
+bytes = 237738608
+seconds = 0.131947044
+seed = 2261
+variance = 0.3463325297807874
+[[runs]]
+allocations = 4366
+arm = "conditional"
+budget = 98304
+bytes = 254132640
+seconds = 0.077137171
+seed = 2262
+variance = 0.3327409817552754
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.095412975
+seed = 2262
+variance = 0.2901114829247204
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.099555028
+seed = 2263
+variance = 0.27104839826861254
+[[runs]]
+allocations = 3883
+arm = "conditional"
+budget = 98304
+bytes = 222531792
+seconds = 0.070393033
+seed = 2263
+variance = 0.29555271710632475
+[[runs]]
+allocations = 3988
+arm = "conditional"
+budget = 98304
+bytes = 229349808
+seconds = 0.131030372
+seed = 2264
+variance = 0.37035083188627693
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.096580464
+seed = 2264
+variance = 0.2708650858792013
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.100080213
+seed = 2265
+variance = 0.2629883595552821
+[[runs]]
+allocations = 4324
+arm = "conditional"
+budget = 98304
+bytes = 251509472
+seconds = 0.131046276
+seed = 2265
+variance = 0.3200338562967244
+[[runs]]
+allocations = 3757
+arm = "conditional"
+budget = 98304
+bytes = 214269120
+seconds = 0.067624868
+seed = 2266
+variance = 0.3270404906052594
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.099537141
+seed = 2266
+variance = 0.29749651769280994
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.152115811
+seed = 2267
+variance = 0.336408448769542
+[[runs]]
+allocations = 3757
+arm = "conditional"
+budget = 98304
+bytes = 214196872
+seconds = 0.071140714
+seed = 2267
+variance = 0.3221189131796978
+[[runs]]
+allocations = 3715
+arm = "conditional"
+budget = 98304
+bytes = 211516048
+seconds = 0.122974135
+seed = 2268
+variance = 0.31353227098819264
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.096237231
+seed = 2268
+variance = 0.30298295476915643
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.0964548
+seed = 2269
+variance = 0.31170232148237936
+[[runs]]
+allocations = 3799
+arm = "conditional"
+budget = 98304
+bytes = 216957944
+seconds = 0.12786243
+seed = 2269
+variance = 0.32360915167474774
+[[runs]]
+allocations = 3820
+arm = "conditional"
+budget = 98304
+bytes = 218333552
+seconds = 0.068280422
+seed = 2270
+variance = 0.3163705691861197
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.095748463
+seed = 2270
+variance = 0.2863563383313624
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.095650094
+seed = 2271
+variance = 0.2910257341340844
+[[runs]]
+allocations = 4156
+arm = "conditional"
+budget = 98304
+bytes = 240430760
+seconds = 0.131891237
+seed = 2271
+variance = 0.3667338705504067
+[[runs]]
+allocations = 3736
+arm = "conditional"
+budget = 98304
+bytes = 212960064
+seconds = 0.06744154
+seed = 2272
+variance = 0.3617449523552893
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.095382351
+seed = 2272
+variance = 0.2873880149959384
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.156584585
+seed = 2273
+variance = 0.26388795343673427
+[[runs]]
+allocations = 3946
+arm = "conditional"
+budget = 98304
+bytes = 226656056
+seconds = 0.073858286
+seed = 2273
+variance = 0.3169256812718843
+[[runs]]
+allocations = 3988
+arm = "conditional"
+budget = 98304
+bytes = 229346288
+seconds = 0.125427995
+seed = 2274
+variance = 0.31297719246267486
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.096726001
+seed = 2274
+variance = 0.26390798983400343
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.095475214
+seed = 2275
+variance = 0.27981404373703594
+[[runs]]
+allocations = 3904
+arm = "conditional"
+budget = 98304
+bytes = 223908744
+seconds = 0.12595318
+seed = 2275
+variance = 0.32115409869476047
+[[runs]]
+allocations = 3778
+arm = "conditional"
+budget = 98304
+bytes = 215641912
+seconds = 0.069567016
+seed = 2276
+variance = 0.35682941559523634
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.095371662
+seed = 2276
+variance = 0.29288300617215934
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.154449351
+seed = 2277
+variance = 0.31688822039986575
+[[runs]]
+allocations = 4093
+arm = "conditional"
+budget = 98304
+bytes = 236223240
+seconds = 0.076256434
+seed = 2277
+variance = 0.3368757099079185
+[[runs]]
+allocations = 3820
+arm = "conditional"
+budget = 98304
+bytes = 218336752
+seconds = 0.123647289
+seed = 2278
+variance = 0.3275729878050132
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.094928941
+seed = 2278
+variance = 0.27439253129932334
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.100477494
+seed = 2279
+variance = 0.2853171188687608
+[[runs]]
+allocations = 4135
+arm = "conditional"
+budget = 98304
+bytes = 238984440
+seconds = 0.129482849
+seed = 2279
+variance = 0.3213313394433928
+[[runs]]
+allocations = 4114
+arm = "conditional"
+budget = 98304
+bytes = 237677048
+seconds = 0.075274832
+seed = 2280
+variance = 0.3719829597968751
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.151920259
+seed = 2280
+variance = 0.3024513365629672
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.094935789
+seed = 2281
+variance = 0.29370659452322867
+[[runs]]
+allocations = 4072
+arm = "conditional"
+budget = 98304
+bytes = 234857360
+seconds = 0.130726627
+seed = 2281
+variance = 0.3615438054022262
+[[runs]]
+allocations = 4219
+arm = "conditional"
+budget = 98304
+bytes = 244488920
+seconds = 0.072498252
+seed = 2282
+variance = 0.30956724655517814
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.094684749
+seed = 2282
+variance = 0.31301009408125074
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.099509525
+seed = 2283
+variance = 0.27726555708780304
+[[runs]]
+allocations = 4387
+arm = "conditional"
+budget = 98304
+bytes = 255639880
+seconds = 0.13319447
+seed = 2283
+variance = 0.3686958382846155
+[[runs]]
+allocations = 4324
+arm = "conditional"
+budget = 98304
+bytes = 251374512
+seconds = 0.079323383
+seed = 2284
+variance = 0.34326366455821633
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.154048357
+seed = 2284
+variance = 0.2691628989617012
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.097723186
+seed = 2285
+variance = 0.26411100861575754
+[[runs]]
+allocations = 3967
+arm = "conditional"
+budget = 98304
+bytes = 227971640
+seconds = 0.073983118
+seed = 2285
+variance = 0.30756291906375527
+[[runs]]
+allocations = 3799
+arm = "conditional"
+budget = 98304
+bytes = 217087848
+seconds = 0.128991008
+seed = 2286
+variance = 0.3723645693243013
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.095725903
+seed = 2286
+variance = 0.3013562415267769
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.10036207
+seed = 2287
+variance = 0.29547083775413463
+[[runs]]
+allocations = 3967
+arm = "conditional"
+budget = 98304
+bytes = 228099048
+seconds = 0.128271839
+seed = 2287
+variance = 0.3126980035218481
+[[runs]]
+allocations = 3946
+arm = "conditional"
+budget = 98304
+bytes = 226662264
+seconds = 0.073924974
+seed = 2288
+variance = 0.3092810783679999
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.151436706
+seed = 2288
+variance = 0.2956472924432909
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.095548559
+seed = 2289
+variance = 0.26939459717893066
+[[runs]]
+allocations = 3967
+arm = "conditional"
+budget = 98304
+bytes = 227969848
+seconds = 0.128427903
+seed = 2289
+variance = 0.346622608858357
+[[runs]]
+allocations = 4030
+arm = "conditional"
+budget = 98304
+bytes = 232104352
+seconds = 0.070884042
+seed = 2290
+variance = 0.3446094684019333
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.09557419
+seed = 2290
+variance = 0.28897572396850435
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.09624872
+seed = 2291
+variance = 0.2927654592008806
+[[runs]]
+allocations = 4240
+arm = "conditional"
+budget = 98304
+bytes = 245995712
+seconds = 0.134325096
+seed = 2291
+variance = 0.34702853756570345
+[[runs]]
+allocations = 3799
+arm = "conditional"
+budget = 98304
+bytes = 217088104
+seconds = 0.068436326
+seed = 2292
+variance = 0.3047070629858667
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.09614904
+seed = 2292
+variance = 0.28157790365384977
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.156087432
+seed = 2293
+variance = 0.29720790639038336
+[[runs]]
+allocations = 3778
+arm = "conditional"
+budget = 98304
+bytes = 215645368
+seconds = 0.070986826
+seed = 2293
+variance = 0.3117188399319259
+[[runs]]
+allocations = 4072
+arm = "conditional"
+budget = 98304
+bytes = 234854224
+seconds = 0.127171006
+seed = 2294
+variance = 0.3437477527114514
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.095973231
+seed = 2294
+variance = 0.2871044666157061
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.095878095
+seed = 2295
+variance = 0.27288127161761516
+[[runs]]
+allocations = 4450
+arm = "conditional"
+budget = 98304
+bytes = 259634688
+seconds = 0.131624836
+seed = 2295
+variance = 0.3137063790606672
+[[runs]]
+allocations = 3946
+arm = "conditional"
+budget = 98304
+bytes = 226591808
+seconds = 0.070212264
+seed = 2296
+variance = 0.34725861150120635
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.095650223
+seed = 2296
+variance = 0.28404905911838085
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.156092329
+seed = 2297
+variance = 0.27094105972640947
+[[runs]]
+allocations = 3988
+arm = "conditional"
+budget = 98304
+bytes = 229350064
+seconds = 0.075121936
+seed = 2297
+variance = 0.32460087943937455
+[[runs]]
+allocations = 3757
+arm = "conditional"
+budget = 98304
+bytes = 214198728
+seconds = 0.122494487
+seed = 2298
+variance = 0.30350526546781503
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.097670642
+seed = 2298
+variance = 0.2784703962650268
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.100278677
+seed = 2299
+variance = 0.2800554002608517
+[[runs]]
+allocations = 4030
+arm = "conditional"
+budget = 98304
+bytes = 232104096
+seconds = 0.126156604
+seed = 2299
+variance = 0.2899039023718574
+[[runs]]
+allocations = 3946
+arm = "conditional"
+budget = 98304
+bytes = 226595968
+seconds = 0.069955305
+seed = 2300
+variance = 0.31328939899678754
+[[runs]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.099175668
+seed = 2300
+variance = 0.27260602737350026
+
+[[screen]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.158818669
+seed = 1901
+variance = 0.32842625920004104
+[[screen]]
+allocations = 3910
+arm = "conditional"
+budget = 65536
+bytes = 154929232
+seconds = 0.112410119
+seed = 1901
+variance = 0.30316694636344
+[[screen]]
+allocations = 3820
+arm = "conditional"
+budget = 98304
+bytes = 218462752
+seconds = 0.132412197
+seed = 1901
+variance = 0.31135610873913766
+[[screen]]
+allocations = 4109
+arm = "conditional"
+budget = 131072
+bytes = 307758288
+seconds = 0.097809554
+seed = 1901
+variance = 0.300637823995135
+[[screen]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.153078917
+seed = 1902
+variance = 0.26676856668715637
+[[screen]]
+allocations = 4193
+arm = "conditional"
+budget = 131072
+bytes = 315039544
+seconds = 0.154122502
+seed = 1902
+variance = 0.32030152323620736
+[[screen]]
+allocations = 4156
+arm = "conditional"
+budget = 98304
+bytes = 240426856
+seconds = 0.133107206
+seed = 1902
+variance = 0.30794802837968827
+[[screen]]
+allocations = 3784
+arm = "conditional"
+budget = 65536
+bytes = 149294544
+seconds = 0.052855599
+seed = 1902
+variance = 0.32340726993287167
+[[screen]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.096638064
+seed = 1903
+variance = 0.2627282191360871
+[[screen]]
+allocations = 3847
+arm = "conditional"
+budget = 65536
+bytes = 152047224
+seconds = 0.054290129
+seed = 1903
+variance = 0.33088120662771997
+[[screen]]
+allocations = 3757
+arm = "conditional"
+budget = 98304
+bytes = 214268032
+seconds = 0.070403977
+seed = 1903
+variance = 0.33255468773347463
+[[screen]]
+allocations = 4298
+arm = "conditional"
+budget = 131072
+bytes = 324219408
+seconds = 0.156275369
+seed = 1903
+variance = 0.34970847859091814
+[[screen]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.097252849
+seed = 1904
+variance = 0.3121304296557043
+[[screen]]
+allocations = 4298
+arm = "conditional"
+budget = 131072
+bytes = 324153496
+seconds = 0.15381143
+seed = 1904
+variance = 0.3448117126672886
+[[screen]]
+allocations = 4051
+arm = "conditional"
+budget = 98304
+bytes = 233481368
+seconds = 0.071452074
+seed = 1904
+variance = 0.353026320256795
+[[screen]]
+allocations = 3889
+arm = "conditional"
+budget = 65536
+bytes = 153883752
+seconds = 0.108936899
+seed = 1904
+variance = 0.3464221190919824
+[[screen]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.096800977
+seed = 1905
+variance = 0.2771657400471518
+[[screen]]
+allocations = 3994
+arm = "conditional"
+budget = 65536
+bytes = 158474688
+seconds = 0.055641715
+seed = 1905
+variance = 0.310407569357851
+[[screen]]
+allocations = 4198
+arm = "conditional"
+budget = 98304
+bytes = 243245904
+seconds = 0.128917888
+seed = 1905
+variance = 0.30846160186707366
+[[screen]]
+allocations = 4487
+arm = "conditional"
+budget = 131072
+bytes = 340800000
+seconds = 0.158868333
+seed = 1905
+variance = 0.31773656673295547
+[[screen]]
+allocations = 1966
+arm = "amis"
+budget = 262144
+bytes = 101893136
+seconds = 0.099585877
+seed = 1906
+variance = 0.26604865477938694
+[[screen]]
+allocations = 4193
+arm = "conditional"
+budget = 131072
+bytes = 314906184
+seconds = 0.156138824
+seed = 1906
+variance = 0.3538421005641575
+[[screen]]
+allocations = 3883
+arm = "conditional"
+budget = 98304
+bytes = 222463256
+seconds = 0.070326697
+seed = 1906
+variance = 0.3394681445382512
+[[screen]]
+allocations = 3826
+arm = "conditional"
+budget = 65536
+bytes = 151128704
+seconds = 0.053071471
+seed = 1906
+variance = 0.3784221399818735
