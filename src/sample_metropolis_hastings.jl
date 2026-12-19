@@ -448,33 +448,28 @@ function _launch_smh_cache!(state, evaluator, execution)
 end
 
 function _smh_candidate_batch!(state, target, rng, execution, steps, ::Type{L}=eltype(state.candidate_logweights)) where {L}
-    normal_count = _native_normal_count(state.proposal, steps)
-    uniform_count = _native_uniform_count(state.proposal, steps)
-    normal_count > 0 && (
-        rng = _rand_normal!(rng, view(state.normals, 1:normal_count);
-            threaded = _transition_threaded(execution)
-        )
-    )
-    uniform_count > 0 && (
-        rng = _rand_uniform!(rng, view(state.proposal_uniforms, 1:uniform_count);
-            threaded = _transition_threaded(execution)
-        )
-    )
-    rng = _rand_uniform!(rng, view(state.decision_uniforms, :, 1:steps);
-        threaded = _transition_threaded(execution)
-    )
     try
-    backend = KernelAbstractions.get_backend(state.normals)
-    evaluator, _ = _native_target_evaluator(
-        backend, target, L,
-        state.failure_scratch.target_failures)
-    _reset_native_failure_scratch!(state.failure_scratch)
-    _launch_native_fused!(state.candidates,
-        view(state.candidate_logweights, 1:steps), state.failure_scratch.record,
-        view(state.proposal_uniforms, 1:uniform_count),
-        view(state.normals, 1:normal_count), evaluator, state.proposal,
-        _NoSampleTransform(), execution, _solve_exponents(state.density_scratch))
-    return rng, nothing
+        normal_count = _native_normal_count(state.proposal, steps)
+        uniform_count = _native_uniform_count(state.proposal, steps)
+        threaded = _transition_threaded(execution)
+        if normal_count > 0
+            rng = _rand_normal!(rng, view(state.normals, 1:normal_count); threaded)
+        end
+        if uniform_count > 0
+            rng = _rand_uniform!(rng, view(state.proposal_uniforms, 1:uniform_count); threaded)
+        end
+        rng = _rand_uniform!(rng, view(state.decision_uniforms, :, 1:steps); threaded)
+        backend = KernelAbstractions.get_backend(state.normals)
+        evaluator, _ = _native_target_evaluator(
+            backend, target, L,
+            state.failure_scratch.target_failures)
+        _reset_native_failure_scratch!(state.failure_scratch)
+        _launch_native_fused!(state.candidates,
+            view(state.candidate_logweights, 1:steps), state.failure_scratch.record,
+            view(state.proposal_uniforms, 1:uniform_count),
+            view(state.normals, 1:normal_count), evaluator, state.proposal,
+            _NoSampleTransform(), execution, _solve_exponents(state.density_scratch))
+        return rng, nothing
     catch failure
         return rng, failure
     end

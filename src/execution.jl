@@ -387,14 +387,19 @@ _native_failure_scratch(
     },
 ) = buffers.failure_scratch
 
-function _rand_uniform!(rng, values; threaded = false)
-    _, next_rng = PureRNGs.rand_next!(rng, values; threaded)
-    return next_rng
+_rand_uniform!(rng, values; threaded = false) =
+    _fill_next!(PureRNGs.rand_next!, rng, values, threaded)
+_rand_normal!(rng, values; threaded = false) =
+    _fill_next!(PureRNGs.randn_next!, rng, values, threaded)
+
+# Commit each completed buffer before a later reservation can exhaust the stream.
+# Compiled draws and transitions instead pass and return the immutable stream.
+_fill_next!(draw!, rng, values, threaded) = last(draw!(rng, values; threaded))
+function _fill_next!(draw!, sampler::_PreparedImportanceSampler, values, threaded)
+    sampler.rng = _fill_next!(draw!, sampler.rng, values, threaded)
+    return sampler
 end
-function _rand_normal!(rng, values; threaded = false)
-    _, next_rng = PureRNGs.randn_next!(rng, values; threaded)
-    return next_rng
-end
+
 function _draw_proposal!(sampler, proposal)
     sample, sampler.rng = PureRNGs.rand_next(sampler.rng, proposal)
     return sample
@@ -430,8 +435,7 @@ function _importance_sample!(sampler, execution::_KernelExecution)
     nsamples = sampler.algorithm.nsamples
     buffers = sampler.random_buffers
     _capture_sampler_failure(:proposal_draw, 1) do
-        sampler.rng =
-            _fill_random_buffers!(sampler.rng, buffers; threaded = sampler.threaded)
+        _fill_random_buffers!(sampler, buffers; threaded = sampler.threaded)
     end
     normal_buffer = buffers.normal
     base, transform = _native_fused_components(proposal)

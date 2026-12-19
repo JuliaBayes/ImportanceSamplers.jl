@@ -183,17 +183,17 @@ function _enqueue_transition_move!(backend, state, evaluator, rng, update)
 end
 
 function _launch_transition_move!(backend, state, evaluator, rng, update, execution=_ThreadedCPUExecution())
-    rng = _rand_normal!(rng, state.normals; threaded = _transition_threaded(execution))
-    rng = _rand_uniform!(rng, state.uniforms; threaded = _transition_threaded(execution))
     try
-    if evaluator isa _NativeBatchTarget
+        rng = _rand_normal!(rng, state.normals; threaded = _transition_threaded(execution))
+        rng = _rand_uniform!(rng, state.uniforms; threaded = _transition_threaded(execution))
+        if evaluator isa _NativeBatchTarget
             _launch_batched_transition!(_transition_arrays(state), state.batch_values,
-            evaluator.target, update, state.failure_scratch.record.storage, execution)
+                evaluator.target, update, state.failure_scratch.record.storage, execution)
             return rng, nothing
         end
-    _transition_step_kernel!(backend)(_transition_arrays(state), evaluator, update,
-        state.failure_scratch.record.storage; ndrange=length(state.logtargets))
-    return rng, nothing
+        _transition_step_kernel!(backend)(_transition_arrays(state), evaluator, update,
+            state.failure_scratch.record.storage; ndrange=length(state.logtargets))
+        return rng, nothing
     catch failure
         return rng, failure
     end
@@ -248,28 +248,28 @@ function _transition_warmup_buffers(walk, remaining)
 end
 
 function _launch_transition_warmup!(backend, state, evaluator, rng, normals, uniforms, first_step, steps)
-    walk = state.walk
-    rng = _rand_normal!(rng, view(normals, :, :, 1:steps))
-    rng = _rand_uniform!(rng, view(uniforms, :, 1:steps))
     try
-    if evaluator isa _NativeBatchTarget
-        for step = 1:steps
-            batch = merge(_transition_arrays(walk),
-                (; normals=view(normals, :, :, step), uniforms=view(uniforms, :, step)))
-            update = (direction=state.direction, target_acceptance=state.target_acceptance,
-                gain=eltype(normals)(first_step + step)^(-state.decay))
-            _launch_batched_transition!(batch, walk.batch_values, evaluator.target, update,
-                walk.failure_scratch.record.storage, _ThreadedCPUExecution())
+        walk = state.walk
+        rng = _rand_normal!(rng, view(normals, :, :, 1:steps))
+        rng = _rand_uniform!(rng, view(uniforms, :, 1:steps))
+        if evaluator isa _NativeBatchTarget
+            for step = 1:steps
+                batch = merge(_transition_arrays(walk),
+                    (; normals=view(normals, :, :, step), uniforms=view(uniforms, :, step)))
+                update = (direction=state.direction, target_acceptance=state.target_acceptance,
+                    gain=eltype(normals)(first_step + step)^(-state.decay))
+                _launch_batched_transition!(batch, walk.batch_values, evaluator.target, update,
+                    walk.failure_scratch.record.storage, _ThreadedCPUExecution())
+            end
+            return rng, nothing
         end
+        lanes = min(_TRANSITION_WORKGROUP_SIZE, size(walk.normals, 1))
+        _cooperative_transition_warmup_kernel!(backend)(
+            _transition_arrays(walk), evaluator, state.direction, normals,
+            uniforms, first_step, steps, state.target_acceptance, state.decay,
+            walk.failure_scratch.record.storage;
+            ndrange=lanes*length(walk.logtargets), workgroupsize=lanes)
         return rng, nothing
-    end
-    lanes = min(_TRANSITION_WORKGROUP_SIZE, size(walk.normals, 1))
-    _cooperative_transition_warmup_kernel!(backend)(
-        _transition_arrays(walk), evaluator, state.direction, normals,
-        uniforms, first_step, steps, state.target_acceptance, state.decay,
-        walk.failure_scratch.record.storage;
-        ndrange=lanes*length(walk.logtargets), workgroupsize=lanes)
-    return rng, nothing
     catch failure
         return rng, failure
     end

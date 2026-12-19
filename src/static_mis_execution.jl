@@ -294,7 +294,7 @@ function _importance_sample_cpu!(
     cpu_execution = threaded ? _ThreadedCPUExecution() : _SerialCPUExecution()
     buffers = sampler.random_buffers
     _capture_sampler_failure(:proposal_draw, 1) do
-        sampler.rng = _fill_random_buffers!(sampler.rng, buffers; threaded)
+        _fill_random_buffers!(sampler, buffers; threaded)
     end
     nsamples = sampler.algorithm.nsamples
     samples = _allocate_packed_static_mis_samples(
