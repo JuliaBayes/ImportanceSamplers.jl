@@ -218,10 +218,7 @@ function fit_transport(
     d, n = size(samples)
     d > 0 || throw(ArgumentError("transport fitting requires a positive dimension"))
     T = eltype(samples)
-    nu, regularization = T(dof), T(ridge)
-    isfinite(nu) && nu > T(2) || throw(ArgumentError("dof must be finite and > 2"))
-    isfinite(regularization) && regularization >= zero(T) ||
-        throw(ArgumentError("ridge must be finite and nonnegative"))
+    nu, regularization = _student_t_fit_parameters(T, dof, ridge)
     if scores !== nothing
         size(scores) == size(samples) ||
             throw(DimensionMismatch("scores must match the pilot shape"))
@@ -242,16 +239,7 @@ function fit_transport(
         latent = _couple_samples(samples, -coefficients, weights, threaded)
         center = _weighted_sum(latent, weights)
         covariance = Array(_weighted_covariance(latent, weights, center))
-        location = Array(center)
-        all(isfinite, location) && all(isfinite, covariance) ||
-            throw(ArgumentError("nonfinite latent moments"))
-        diagonal_ridge =
-            regularization * max(sum(x -> x / d, LinearAlgebra.diag(covariance)), one(T))
-        for index = 1:d
-            covariance[index, index] += diagonal_ridge
-        end
-        factor = LinearAlgebra.cholesky(LinearAlgebra.Symmetric(covariance))
-        proposal = FactorStudentT(nu, location, sqrt((nu - T(2)) / nu) * Matrix(factor.L))
+        proposal = _moment_student_t(Array(center), covariance, nu, regularization)
         return (; proposal, transform = QuadraticCoupling(host_coefficients))
     end
 end

@@ -30,6 +30,133 @@ function Statistics.mean(f, result::_AbstractWeightedSamples)
     end
 end
 
+function _functional_values(values::AbstractVector{<:Real}, result, weights, threaded)
+    Base.require_one_based_indexing(values)
+    length(values) == length(result) ||
+        throw(DimensionMismatch("cached values must match the sample count"))
+    _storage_device(values) == _storage_device(weights) ||
+        throw(ArgumentError("cached values must match the sample device"))
+    T = eltype(weights)
+    return ifelse.(iszero.(weights), zero(T), T.(values))
+end
+
+_fit_functional_type(::Nothing, result) = eltype(result.logweights)
+function _fit_functional_type(f, result)
+    T = f isa AbstractVector ? eltype(f) : Base.promote_op(f, _functional_sample_type(result))
+    T <: Real && isconcretetype(T) ||
+        throw(ArgumentError("functional must return one concrete real value per sample"))
+    # Integer measurements such as adjacent timestamps can coincide in Float32.
+    return T <: Integer && T !== Bool ? float(T) : T
+end
+
+function _functional_values(f, result, weights, threaded)
+    _fit_functional_type(f, result)
+    values = similar(weights)
+    samples = result.samples
+    tasks = threaded ? Threads.nthreads(:default) : 1
+    AcceleratedKernels.foreachindex(values; max_tasks=tasks, min_elems=4096) do k
+        values[k] = iszero(weights[k]) ? zero(eltype(values)) : f(_sample_at(samples, k))
+    end
+    return values
+end
+
+# Apply the two square-root factors separately: a probability can underflow
+# even when the draw's contribution to a moment is representable.
+function _root_weights!(roots::AbstractVector{T}, logw) where {T}
+    peak = maximum(logw)
+    isfinite(peak) || throw(AllZeroWeightsError())
+    roots .= exp.((T.(logw) .- peak) ./ 2)
+    roots ./= sqrt(sum(abs2, roots))
+    return roots
+end
+
+function _logabs_centered_functional!(values::AbstractVector{T}, logw) where {T}
+    scale = eps(maximum(abs, values))
+    isfinite(scale) || throw(ArgumentError("invalid functional"))
+    index = argmax(logw)
+    origin = sum(view(values, index:index)) / scale
+    values .= values ./ scale .- origin
+
+    # Normalize the signed first moment separately. The mass away from the
+    # origin may underflow even when its log contribution is significant.
+    shifted = T.(logw) .- maximum(logw)
+    total = sum(exp, shifted)
+    shifted .= ifelse.(iszero.(values), T(-Inf), shifted)
+    peak = maximum(shifted)
+    isfinite(peak) || throw(ArgumentError("constant functional on pilot support"))
+    shifted .= exp.(shifted .- peak)
+    moment = _weighted_sum(values, shifted) / total
+    logdelta = log(abs(moment)) + peak
+    factor = exp(peak / 2)
+    delta = moment * factor * factor
+    values .= ifelse.(iszero.(values), logdelta, log.(abs.(values .- delta)))
+    return (; scale, functional_mean=scale * (origin + delta))
+end
+
+function _centered_estimate(f, result, threaded)
+    logw = result.logweights
+    T = promote_type(Float32, eltype(logw), _fit_functional_type(f, result))
+    roots = _root_weights!(similar(logw, T), logw)
+    values = _functional_values(f, result, roots, threaded)
+    all(isfinite, values) || throw(ArgumentError("nonfinite functional values"))
+    k = argmax(roots)
+    origin = sum(view(values, k:k))
+    # Half-differences keep opposite extremes finite. Preserve the offset
+    # separately so restoring a large common origin cannot erase run variation.
+    values .= _scaled_deviation.(values, origin, roots ./ 2)
+    delta = _weighted_sum(values, roots)
+    return (; origin, delta, values, roots)
+end
+
+"""
+    importance_mcse(f, result::WeightedSamples; threaded=true)
+    importance_mcse(f, runs::AbstractVector{<:WeightedSamples}; threaded=true)
+
+Estimate the Monte Carlo standard error of a self-normalized expectation.
+For independent draws, return the norm of the normalized weights times the
+centered values of `f`. Supply a function with one inferable real return type,
+or an aligned vector on the sample device for a single run.
+Zero-weight draws do not contribute. This asymptotic estimate assumes finite
+second moments and cannot detect missing support.
+
+Use one raw result only for fixed-proposal IS or [`RandomMixture`](@ref).
+For manually constructed samples, independence is the caller's assumption.
+For any design, including adaptive or stratified sampling, supply independent
+complete runs of the same experiment and a function. The result estimates
+the error of the **average** of the run means, not of one run.
+"""
+function importance_mcse(f, result::WeightedSamples; threaded::Bool=true)
+    d = result.diagnostics
+    get(d, :method, :importance_sampling) === :importance_sampling &&
+        get(d, :mis_scheme, :random_mixture) === :random_mixture ||
+        throw(ArgumentError("this sampling design requires independent runs for MCSE"))
+    length(result) >= 2 || throw(ArgumentError("MCSE requires at least two draws"))
+    return _with_backend_device(_storage_device(result.logweights)) do
+        (; values, roots, delta) = _centered_estimate(f, result, threaded)
+        values .= roots .* (values .- roots .* delta)
+        2 * LinearAlgebra.norm(values)
+    end
+end
+
+function importance_mcse(f, runs::AbstractVector{<:WeightedSamples}; threaded::Bool=true)
+    n = length(runs)
+    n >= 2 || throw(ArgumentError("MCSE requires at least two independent runs"))
+    parts = map(runs) do run
+        _with_backend_device(_storage_device(run.logweights)) do
+            (; origin, delta) = _centered_estimate(f, run, threaded)
+            (origin, delta)
+        end
+    end
+    reference = first(parts)[1]
+    means = map(parts) do (origin, delta)
+        _scaled_deviation(origin, reference, one(origin) / 2) + delta
+    end
+    scale = maximum(abs, means)
+    iszero(scale) && return scale
+    means ./= scale
+    return scale * (2 * Statistics.std(means) / sqrt(eltype(means)(n)))
+end
+
 """
     Statistics.var(result; corrected=false)
 

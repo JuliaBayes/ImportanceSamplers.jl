@@ -84,8 +84,49 @@ For an unbiased linear normalizer estimate:
 These statements also require integrability.
 They do not imply finite variance or unbiased logarithms.
 
+## Fitting mixture masses
+
+Start with equal masses, then use an independent run for the estimate:
+
+```@example static
+initial = ProposalBank(bank.proposals)
+pilot = importance_sample(Threefry4x32(43), logtarget,
+    ImportanceSampling(initial; nsamples=1024); save_logtargets=true)
+fitted = fit_masses(pilot, initial; functional=identity, min_mass=0.05)
+production = importance_sample(Threefry4x32(44), logtarget,
+    ImportanceSampling(fitted; nsamples=10_000, mis_scheme=RandomMixture()))
+(masses=fitted.masses, estimate=mean(production),
+ mcse=importance_mcse(identity, production), reference=0.8)
+```
+
+For pilot density ``p``, target ``\pi`` and raw weights ``w_i=\pi(x_i)/p(x_i)``,
+[`fit_masses`](@ref) approximately minimizes
+
+```math
+\sum_i \frac{w_i\,\pi(x_i)\,h_i^2}{\sum_j \alpha_j q_j(x_i)}.
+```
+
+Omit `functional` for the normalizer (``h_i=1``; He and Owen, Eq. 15, without controls).
+For a self-normalized expectation use ``h_i=f(x_i)-\hat\mu``, centered at the
+pilot weighted mean. This targets asymptotic variance under random mixture
+assignment, not the exact variance of stratified sampling.
+
+Each iteration minimizes a reciprocal upper bound using the current mixture
+responsibilities. It stops when each mass changes by at most `sqrt(eps(T))`
+in relative terms, or returns the last iterate after `maxiters` updates.
+Highly overlapping components can converge slowly. Both pilot and fitted
+mixtures must cover the target. A positive floor keeps every initially active
+proposal, but cannot recover unseen modes or guarantee lower variance.
+
+Use the bank in the returned coordinates, including after a volume-preserving
+[`QuadraticCoupling`](@ref). Native proposals must match the sample precision.
+Named layouts and Reactant are unsupported. For a CUDA pilot, use a native
+static bank. Sample-sized work stays on device; only checks, summaries and
+component masses cross devices.
+
 ## Sources
 
+- He and Owen, [*Optimal mixture weights in multiple importance sampling*](https://arxiv.org/abs/1411.3954).
 - Elvira et al., [*Generalized Multiple Importance Sampling*](https://arxiv.org/abs/1511.03095).
 - [CPU reproducer](https://github.com/JuliaBayes/ImportanceSamplers.jl/blob/main/validation/reproducers/static_mis.jl).
 - [Standalone example](https://github.com/JuliaBayes/ImportanceSamplers.jl/blob/main/examples/static_mis.jl).

@@ -19,6 +19,7 @@ psis
 
 ```@docs
 Statistics.mean
+importance_mcse
 Statistics.var
 Statistics.std
 Statistics.cov

@@ -158,30 +158,7 @@ function _stein_data(f, result, scores, threaded)
         throw(ArgumentError("scores must match sample precision and device"))
     weights = normalized_weights(result)
     weights = eltype(weights) === eltype(samples) ? weights : eltype(samples).(weights)
-    values = _stein_values(f, result, weights, threaded)
+    values = _functional_values(f, result, weights, threaded)
     all(isfinite, values) || throw(ArgumentError("nonfinite functional values"))
     return samples, weights, values
-end
-
-function _stein_values(values::AbstractVector{<:Real}, result, weights, threaded)
-    Base.require_one_based_indexing(values)
-    length(values) == length(result) ||
-        throw(DimensionMismatch("cached values must match the sample count"))
-    _storage_device(values) == _storage_device(weights) ||
-        throw(ArgumentError("cached values must match the sample device"))
-    T = eltype(weights)
-    return ifelse.(iszero.(weights), zero(T), T.(values))
-end
-
-function _stein_values(f, result, weights, threaded)
-    value_type = Base.promote_op(f, _functional_sample_type(result))
-    value_type <: Real && isconcretetype(value_type) ||
-        throw(ArgumentError("functional must return one concrete real value per sample"))
-    values = similar(weights)
-    samples = result.samples
-    tasks = threaded ? Threads.nthreads(:default) : 1
-    AcceleratedKernels.foreachindex(values; max_tasks=tasks, min_elems=4096) do k
-        values[k] = iszero(weights[k]) ? zero(eltype(values)) : f(_sample_at(samples, k))
-    end
-    return values
 end

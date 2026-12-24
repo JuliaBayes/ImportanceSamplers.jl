@@ -25,6 +25,7 @@ Compute a scalar function of each sampled parameter vector directly:
 ```@example results
 (
     expectation=mean(x -> sum(abs2, x), samples),
+    mcse=importance_mcse(x -> sum(abs2, x), samples),
     variance=var(x -> sum(abs2, x), samples),
     probability=mean(x -> x[1] > 0, samples),
 )
@@ -32,8 +33,9 @@ Compute a scalar function of each sampled parameter vector directly:
 
 `std(f, samples)` follows the same convention.
 The variance describes `f(X)` under the target, not the Monte Carlo error of its estimated mean.
-The [logistic tutorial](@ref logistic-mc-error) estimates that error for independent
-fixed-proposal production draws. Weight ESS is not a substitute for this calculation.
+Use [`importance_mcse`](@ref) for independent draws, as in the
+[logistic tutorial](@ref logistic-mc-error). For adaptive or stratified designs,
+`importance_mcse(f, runs)` estimates the error of the average across independent runs.
 
 ## Indexing and provenance
 

@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Fit Gaussian proposals or proposal banks near a failure boundary with `fit_design_point`.
+- Fit Student-t proposals with `fit_proposal` or mixture masses with `fit_masses`, optionally for a specific expectation.
+- Estimate Monte Carlo error for a weighted expectation with `importance_mcse`.
 
 ## 0.0.2
 

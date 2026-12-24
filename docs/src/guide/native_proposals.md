@@ -135,6 +135,31 @@ AMIS, NPMC, CAIS, and FirstOrderGRAMIS require `nu > 2` because they fit covaria
 Location-only methods accept any finite `nu > 0`.
 None fits `nu` by maximum likelihood.
 
+### Fit from a weighted pilot
+
+To estimate the second moment of a standard normal, give more fitting
+weight to draws whose square differs most from the pilot estimate:
+
+```@example proposals
+target = SphericalGaussian(0.0, 1.0)
+pilot = importance_sample(Threefry4x32(41), target,
+    ImportanceSampling(scalar; nsamples=1024))
+fit = fit_proposal(pilot; functional=abs2)
+production = importance_sample(Threefry4x32(42), target,
+    ImportanceSampling(fit.proposal; nsamples=8192))
+(estimate=mean(abs2, production), mcse=importance_mcse(abs2, production), reference=1.0)
+```
+
+For a self-normalized expectation, [`fit_proposal`](@ref) matches moments
+using masses proportional to ``w_i |f(x_i)-\sum_j w_j f(x_j)|`` for normalized
+pilot weights ``w_i``. The fit combines these factors in log space: a finite
+log weight can matter even if the corresponding probability rounds to zero.
+Omit `functional` to fit the ordinary pilot moments.
+Neither fit guarantees lower variance. Use the same target and fresh production
+draws. [`importance_mcse`](@ref) estimates the error conditional on the fitted
+proposal, not the uncertainty in the fit. For device pilots, only scalar
+summaries and fitted moments return to CPU. Transfer the prepared sampler as usual.
+
 ## Uniform boxes
 
 `BoxUniform(lower, upper)` defines a scalar interval or a product of coordinate

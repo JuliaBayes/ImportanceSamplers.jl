@@ -113,10 +113,10 @@ Check its weight ESS independently of the pilot's diagnostics.
 ```@example logistic
 intervals = quantile(samples, [0.025, 0.975])
 new_predictors = [1.0, 0.5, -0.2]
-prediction = mean(
-    beta -> inv(1 + exp(-dot(new_predictors, beta))),
-    samples,
-)
+predict = let x = new_predictors
+    beta -> inv(1 + exp(-dot(x, beta)))
+end
+prediction = mean(predict, samples)
 
 (intervals=intervals, predicted_probability=prediction)
 ```
@@ -145,11 +145,7 @@ They do not measure the numerical error in the estimated prediction.
 For these independent production draws, estimate that error with
 
 ```@example logistic
-weights = normalized_weights(samples)
-probabilities = [
-    inv(1 + exp(-dot(new_predictors, beta))) for beta in eachcol(samples.samples)
-]
-mcse = sqrt(sum(abs2, weights .* (probabilities .- prediction)))
+mcse = importance_mcse(predict, samples)
 (predicted_probability=prediction, monte_carlo_se=mcse)
 ```
 

@@ -18,6 +18,7 @@ BoxUniform
 IndependentGamma
 IndependentLaplace
 proposal_scale_factor
+fit_proposal
 ```
 
 ## Design-point fitting
@@ -31,6 +32,7 @@ fit_design_point
 ```@docs
 AbstractProposalPopulation
 ProposalBank
+fit_masses
 ProductProposal
 TransformedProposal
 ```
