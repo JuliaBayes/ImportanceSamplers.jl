@@ -11,6 +11,7 @@
 - Estimate the Monte Carlo standard error of a weighted expectation with `importance_mcse`.
 - Apply a target log-density ratio to existing draws with `reweight` without changing the original samples.
 - Draw local Gaussian or Student-t effects given global parameters with `ConditionalProposal`.
+- Represent correlations with diagonal scales and shared factors using `LowRankGaussian` and `LowRankStudentT`.
 
 ## 0.0.2
 

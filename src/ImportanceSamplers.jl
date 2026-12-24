@@ -55,6 +55,8 @@ export AbstractImportanceSampler,
     IndependentLaplace,
     GlobalResampling,
     LocalResampling,
+    LowRankGaussian,
+    LowRankStudentT,
     IdentityTransform,
     IntervalTransform,
     InvalidTransformError,
@@ -150,6 +152,7 @@ include("npmc_execution.jl")
 include("static_mis_execution.jl")
 include("independent_execution.jl")
 include("laplace_execution.jl")
+include("low_rank_proposals.jl")
 include("independent_population.jl")
 include("independent_adaptation.jl")
 include("population_execution.jl")

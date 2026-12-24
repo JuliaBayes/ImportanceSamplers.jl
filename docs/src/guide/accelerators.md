@@ -116,7 +116,7 @@ They do not imply that every user target compiles on every backend.
 | AMDGPU | Not validated or claimed | A KernelAbstractions backend alone does not supply full package support |
 
 Spherical, diagonal and factor Gaussian and Student-t proposals support every
-method, subject to backend limits. [Conditional proposals](@ref proposal-method-support)
+method, subject to backend limits. [Low-rank and conditional proposals](@ref proposal-method-support)
 support plain IS on native CUDA. Their static MIS path requires CPU execution.
 HMC-driven LAIS and HAIS require vector layouts and currently support ordinary
 CPU and native CUDA. Metal and Reactant HMC paths reject explicitly during setup.

@@ -11,9 +11,11 @@ AbstractRadialProposalFamily
 SphericalGaussian
 DiagonalGaussian
 FactorGaussian
+LowRankGaussian
 SphericalStudentT
 DiagonalStudentT
 FactorStudentT
+LowRankStudentT
 BoxUniform
 IndependentGamma
 IndependentLaplace

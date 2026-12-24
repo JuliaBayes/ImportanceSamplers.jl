@@ -36,7 +36,7 @@ for generic CPU proposals. Each mixture uses its marginal density.
 Native proposals include
 [`SphericalGaussian`](@ref), [`DiagonalGaussian`](@ref), [`FactorGaussian`](@ref),
 [`SphericalStudentT`](@ref), [`DiagonalStudentT`](@ref), [`FactorStudentT`](@ref),
-[`ConditionalProposal`](@ref),
+[`LowRankGaussian`](@ref), [`LowRankStudentT`](@ref), [`ConditionalProposal`](@ref),
 [`BoxUniform`](@ref), [`IndependentGamma`](@ref), and [`IndependentLaplace`](@ref).
 
 When the first argument is a [`ProposalBank`](@ref), `mis_scheme` selects one of
