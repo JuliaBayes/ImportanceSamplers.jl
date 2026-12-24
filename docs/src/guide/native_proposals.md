@@ -29,6 +29,7 @@ scale: a scalar for spherical proposals, a `Diagonal` wrapper for diagonal
 proposals, or the stored lower-triangular matrix for factor proposals. The result
 borrows storage without copying or transferring parameters. For Student-t
 proposals this is an elliptical scale factor, not a covariance factor.
+Low-rank proposals store diagonal scales and loadings instead of a single factor.
 
 [`current_proposal`](@ref) still returns an independent native snapshot, so its
 parameters remain unchanged when the prepared sampler runs again. No methods
@@ -38,7 +39,7 @@ not the moments of the base proposal. Individual product blocks or an explicit
 transformed proposal's `.base` can be inspected in their own coordinates.
 
 With Distributions.jl loaded, `Normal(q)` converts a scalar native Gaussian and
-`MvNormal(q)` converts a vector native Gaussian. These constructors require CPU
+`MvNormal(q)` converts a spherical, diagonal or factor Gaussian vector. These constructors require CPU
 parameters: transfer accelerator proposals explicitly first. Spherical and
 diagonal Gaussian representations are retained. Factor conversion copies the
 stored lower factor and materializes the covariance required by Distributions,
@@ -180,6 +181,26 @@ Pass `dof=8.0` for independent Student-t residuals instead. Fit any coefficients
 separately and hold them fixed for sampling. For CUDA, choose the proposal
 precision before transfer and use a device-compatible callback.
 
+## Low-rank correlations
+
+Use one column of `U` per shared Gaussian factor. The diagonal scales
+describe the independent noise left after accounting for those factors.
+
+```@example proposals
+U = [1.0 0.0; 0.4 0.3; 0.0 -0.5]
+q = LowRankGaussian(zeros(3), ones(3), U)
+heavy = LowRankStudentT(5.0, zeros(3), ones(3), U)
+draws = importance_sample(Threefry4x32(45), q, ImportanceSampling(heavy; nsamples=1024))
+mean(draws)
+```
+
+The Gaussian covariance and Student-t scale matrix are both
+`Diagonal(scales .^ 2) + U * U'`. For `d` coordinates and `r` factors,
+preparation costs `O(d (1 + r²))` and each draw and density costs `O(d (1 + r))`.
+Only `cov` materializes the full matrix. Plain IS uses the fused CPU or CUDA
+kernel. On CUDA use a device-compatible callable target; standalone
+`rand_next` and `logdensityof` use CPU storage. These proposals are fixed.
+
 ## Uniform boxes
 
 `BoxUniform(lower, upper)` defines a scalar interval or a product of coordinate
@@ -278,6 +299,7 @@ weighted medians. LAIS moves locations through its upper MCMC transition.
 | Family | Fixed IS/static MIS | AMIS/N-PMC | DM-PMC/APIS | LAIS | CAIS/FirstOrderGRAMIS |
 |:--|:--|:--|:--|:--|:--|
 | Spherical, diagonal, factor Gaussian and Student-t | Yes | Yes | Yes | Yes | Yes |
+| Low-rank Gaussian and Student-t | Plain IS; static MIS on CPU | No | No | No | No |
 | Conditional | Plain IS; static MIS on CPU | No | No | No | No |
 | Box-uniform | Yes | No | No | No | No |
 | Independent Gamma | Yes | Marginal moment fits | Fixed coordinate variance | No | No |

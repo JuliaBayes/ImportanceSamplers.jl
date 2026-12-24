@@ -51,6 +51,7 @@ test_files = if isempty(ARGS)
         "kernel_execution",
         "native_proposals",
         "conditional_proposals",
+        "low_rank_proposals",
         "proposal_statistics",
         "independent_proposals",
         "laplace_proposals",
