@@ -39,6 +39,16 @@ smoothed = psis(samples)
 Both estimates use exactly the same samples. Only their weights differ.
 A single run does not establish an improvement.
 
+```@setup psis
+Main.Figures.tail(samples, smoothed)
+```
+
+![The largest weights change under smoothing, while lower ranks approach the raw weights.](tail.svg)
+
+The two curves rank the largest 150 normalized weights from the same
+2,000 draws on logarithmic axes. Smoothing alters the largest ratios.
+Normalization can also shift the remaining weights.
+
 ## Repeated comparison
 
 Repeat the calculation 400 times with independent seeds. Compare each estimate
@@ -74,6 +84,16 @@ are -0.0615 for raw IS and -0.138 for PSIS.
 PSIS does not guarantee lower error for every target, proposal, or functional.
 A wider or adapted proposal can address the sampling problem itself.
 PSIS instead reuses the draws already available.
+
+```@setup psis
+Main.Figures.errors(raw_errors, smoothed_errors, "PSIS absolute error", "psis-errors.svg")
+```
+
+![Paired absolute errors before and after Pareto smoothing over 400 runs.](psis-errors.svg)
+
+Each dot compares the two estimates of the mean from one run. Below
+the dashed line, smoothing reduces absolute error. Above it, the raw
+estimate is closer to one. Both scales are logarithmic.
 
 ## Weights and normalizers
 

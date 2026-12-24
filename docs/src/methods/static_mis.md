@@ -30,6 +30,16 @@ samples = importance_sample(Threefry4x32(42), logtarget, algorithm)
 The target is a normalized two-mode Gaussian mixture.
 The population's masses match its two mixture masses, while the proposals are wider.
 
+```@setup static
+Main.Figures.mixture(bank, logtarget)
+```
+
+![The weighted component densities overlap between the two modes.](mixture.svg)
+
+The two shaded densities include their respective masses, 0.3 and 0.7.
+Their sum (dashed) supplies the denominator for every draw under
+`StratifiedMixture()`. The solid blue curve is the target.
+
 `samples.provenance.proposal_id` identifies the generating bank entry.
 The bank keeps its input order and stable one-based identifiers.
 
@@ -74,8 +84,78 @@ For an unbiased linear normalizer estimate:
 These statements also require integrability.
 They do not imply finite variance or unbiased logarithms.
 
+## Fitting components from pilot draws
+
+When the component locations are unknown, start with a broad proposal.
+Use [`fit_mixture`](@ref) to fit a bank, then estimate the mean with fresh draws.
+
+```@example static
+wide = SphericalStudentT(5.0, 0.0, 3.0)
+exploratory = importance_sample(Threefry4x32(45), logtarget,
+    ImportanceSampling(wide; nsamples=8192))
+fit = fit_mixture(exploratory; max_components=6, defensive_mass=0.05)
+draws = importance_sample(Threefry4x32(46), logtarget,
+    ImportanceSampling(fit.bank; nsamples=10_000, mis_scheme=RandomMixture()))
+(masses=fit.bank.masses, diagnostics=fit.diagnostics,
+ estimate=mean(draws), mcse=importance_mcse(identity, draws), reference=0.8)
+```
+
+The fit splits weighted draws along principal axes, then merges groups
+when the gain in projected Gaussian log density does not justify separate
+group labels. The number of components need not equal the number of modes.
+Use comparable coordinate scales since the split criterion uses total variance.
+
+Here, the last of at most six components has 5% of the proposal mass.
+It fits the entire pilot with twice the fitted scale. Include it in the
+mixture denominator. It cannot guarantee coverage of modes the pilot missed.
+Set `defensive_mass=0` to omit it. The bank returns on the CPU even for
+a CUDA pilot.
+
+## Fitting mixture masses
+
+If the components are known, fit only their masses. This changes all
+active masses, including any defensive allocation. Start with equal masses,
+then use an independent run for the estimate:
+
+```@example static
+initial = ProposalBank(bank.proposals)
+pilot = importance_sample(Threefry4x32(43), logtarget,
+    ImportanceSampling(initial; nsamples=1024); save_logtargets=true)
+fitted = fit_masses(pilot, initial; functional=identity, min_mass=0.05)
+production = importance_sample(Threefry4x32(44), logtarget,
+    ImportanceSampling(fitted; nsamples=10_000, mis_scheme=RandomMixture()))
+(masses=fitted.masses, estimate=mean(production),
+ mcse=importance_mcse(identity, production), reference=0.8)
+```
+
+For pilot density ``p``, target ``\pi`` and raw weights ``w_i=\pi(x_i)/p(x_i)``,
+[`fit_masses`](@ref) approximately minimizes
+
+```math
+\sum_i \frac{w_i\,\pi(x_i)\,h_i^2}{\sum_j \alpha_j q_j(x_i)}.
+```
+
+Omit `functional` for the normalizer (``h_i=1``; He and Owen, Eq. 15, without controls).
+For a self-normalized expectation use ``h_i=f(x_i)-\hat\mu``, centered at the
+pilot weighted mean. This targets asymptotic variance under random mixture
+assignment, not the exact variance of stratified sampling.
+
+Each iteration minimizes a reciprocal upper bound using the current mixture
+responsibilities. It stops when each mass changes by at most `sqrt(eps(T))`
+in relative terms, or returns the last iterate after `maxiters` updates.
+Highly overlapping components can converge slowly. Both pilot and fitted
+mixtures must cover the target. A positive floor keeps every initially active
+proposal, but cannot recover unseen modes or guarantee lower variance.
+
+Use the bank in the returned coordinates, including after a volume-preserving
+[`QuadraticCoupling`](@ref). Native proposals must match the sample precision.
+Named layouts and Reactant are unsupported. For a CUDA pilot, use a native
+static bank. Sample-sized work stays on device; only checks, summaries and
+component masses cross devices.
+
 ## Sources
 
+- He and Owen, [*Optimal mixture weights in multiple importance sampling*](https://arxiv.org/abs/1411.3954).
 - Elvira et al., [*Generalized Multiple Importance Sampling*](https://arxiv.org/abs/1511.03095).
 - [CPU reproducer](https://github.com/JuliaBayes/ImportanceSamplers.jl/blob/main/validation/reproducers/static_mis.jl).
 - [Standalone example](https://github.com/JuliaBayes/ImportanceSamplers.jl/blob/main/examples/static_mis.jl).

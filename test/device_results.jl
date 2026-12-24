@@ -254,6 +254,7 @@ end
         ResultBackendArray([-1000.0, 0.0]),
     )
     @test lognormalizer(stable) ≈ LogExpFunctions.logsumexp([-1000.0, 0.0]) - log(2)
+    @test lognormalizer(stable; mcse=true).mcse ≈ 1
     all_zero = ImportanceSamplers._adopt_weighted_samples(
         ResultBackendArray([1.0, 2.0]),
         ResultBackendArray([-Inf, -Inf]),

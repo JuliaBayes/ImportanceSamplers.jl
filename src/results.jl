@@ -601,8 +601,17 @@ _provenance_view(::NamedTuple{(),Tuple{}}, sample_indices) = NamedTuple()
 _provenance_view(provenance::NamedTuple, sample_indices) =
     _sample_view(provenance, sample_indices)
 
+function _require_independent_draws(result)
+    d = result.diagnostics
+    get(d, :method, :importance_sampling) === :importance_sampling &&
+        get(d, :mis_scheme, :random_mixture) === :random_mixture ||
+        throw(ArgumentError("this sampling design requires independent runs for MCSE"))
+    length(result) >= 2 || throw(ArgumentError("MCSE requires at least two draws"))
+end
+
 """
-    lognormalizer(result::WeightedSamples)
+    lognormalizer(result::WeightedSamples; mcse=false)
+    lognormalizer(runs::AbstractVector{<:WeightedSamples}; mcse=false)
 
 Return `logsumexp(result.logweights) - log(length(result))`, the log of the
 plain-importance-sampling normalizer estimate.
@@ -610,19 +619,78 @@ plain-importance-sampling normalizer estimate.
 This is Bayesian log evidence only if the supplied target retains every
 required normalizing constant. It returns `-Inf` when all raw weights are zero.
 It is unavailable on [`WeightedSampleView`](@ref), which is not a complete
-estimator. Device-resident complete results use a device reduction and transfer
-only its two-scalar log-sum-exp accumulator.
+estimator. Device reductions transfer only scalar summaries.
+
+With `mcse=true`, return `(; logZ, mcse)`. The delta-method standard error of
+`logZ` equals the estimated relative standard error of the linear estimate.
+It requires at least two independent draws with finite weight variance from
+plain IS or [`RandomMixture`](@ref). For manually constructed samples the
+caller assumes independence. Zero total weight gives no log-scale error.
+
+For any design, pass independent complete runs of the same experiment.
+Average their normalizer estimates on the linear scale with equal weight
+per run. The error uses variation between runs and does not measure bias.
 """
-function lognormalizer(result::WeightedSamples)
+Base.@constprop :aggressive lognormalizer(result::WeightedSamples; mcse::Bool=false) =
+    _lognormalizer(result, Val(mcse))
+
+function _lognormalizer(result, ::Val{MCSE}) where {MCSE}
+    MCSE && _require_independent_draws(result)
     return _with_backend_device(_storage_device(result.logweights)) do
-        logweight_sum = _logweight_sum(result)
-        logweight_sum == -Inf && return logweight_sum
-        T = typeof(logweight_sum)
-        return logweight_sum - log(T(length(result)))
+        a = _result_logsumexp_accumulator(result)
+        MCSE && return _logmean_with_error(result.logweights, a, _result_transfers(result))
+        return _finish_logsumexp(a) - log(typeof(a.maximum)(length(result)))
     end
 end
 
-function lognormalizer(::WeightedSampleView)
+Base.@constprop :aggressive lognormalizer(runs::AbstractVector{<:WeightedSamples}; mcse::Bool=false) =
+    _run_lognormalizer(runs, Val(mcse))
+
+function _run_lognormalizer(runs, ::Val{MCSE}) where {MCSE}
+    isempty(runs) && throw(ArgumentError("at least one run is required"))
+    # Remove the common offset before applying each run's sample count.
+    parts = map(runs) do run
+        _with_backend_device(_storage_device(run.logweights)) do
+            part = _result_logsumexp_accumulator(run)
+            avg = part.scaled_sum / length(run)
+            shift = avg > 0.5 ?
+                log1p(_mean_deviation(run.logweights, part, _result_transfers(run))) : log(avg)
+            (part.maximum, shift)
+        end
+    end
+    peak = maximum(first, parts)
+    if peak == -Inf
+        MCSE && throw(AllZeroWeightsError())
+        return peak
+    end
+    logs = map(p -> (p[1] - peak) + p[2], parts)
+    a = _logsumexp_accumulator(logs)
+    MCSE || return peak + (a.maximum + log(a.scaled_sum / length(runs)))
+    estimate = _logmean_with_error(logs, a, nothing)
+    return (logZ=peak + estimate.logZ, mcse=estimate.mcse)
+end
+
+function _mean_deviation(logs, a::_LogSumExpAccumulator{T}, transfers) where {T}
+    center = sum(x -> expm1(T(x) - a.maximum), logs) / length(logs)
+    isnothing(transfers) || _record_device_scalar_transfer!(transfers, logs, T)
+    return center
+end
+
+function _logmean_with_error(logs, a::_LogSumExpAccumulator{T}, transfers) where {T}
+    n = length(logs)
+    n >= 2 || throw(ArgumentError("MCSE requires at least two independent estimates"))
+    a.maximum == -Inf && throw(AllZeroWeightsError())
+    # Center expm1 rather than exp to retain differences between nearly equal weights.
+    center = _mean_deviation(logs, a, transfers)
+    logZ = a.maximum + (center > -0.5 ? log1p(center) : log(a.scaled_sum / n))
+    iszero(center) && return (; logZ, mcse=zero(T))
+    squares = sum(x -> abs2((expm1(T(x) - a.maximum) - center) / center), logs)
+    isnothing(transfers) || _record_device_scalar_transfer!(transfers, logs, T)
+    mcse = -center * sqrt(squares * (T(n) / (n - 1))) / a.scaled_sum
+    return (; logZ, mcse)
+end
+
+function lognormalizer(::WeightedSampleView; mcse::Bool=false)
     throw(
         ArgumentError(
             "lognormalizer is unavailable on a view because it is not a complete estimator",
@@ -652,9 +720,6 @@ end
 
 _normalized_weights(logweights, maximum_logweight, scaled_sum) =
     exp.(logweights .- maximum_logweight) .* inv(scaled_sum)
-
-_logweight_sum(result::_AbstractWeightedSamples) =
-    _finish_logsumexp(_result_logsumexp_accumulator(result))
 
 function _result_logsumexp_accumulator(result::_AbstractWeightedSamples)
     accumulator = _logsumexp_accumulator(result.logweights)

@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+## 0.0.3
+
+### Added
+
+- Fit Gaussian proposals or proposal banks near a failure boundary with `fit_design_point`.
+- Use `fit_cross_entropy` to fit a Gaussian mean shift for rare events without gradients.
+- Fit a Student-t proposal to pilot draws with `fit_proposal`, optionally for a specific expectation.
+- Fit a Student-t proposal bank with an optional broad component from weighted pilot draws with `fit_mixture`.
+- Fit random-mixture probabilities for an existing proposal bank with `fit_masses`.
+- Estimate the Monte Carlo standard error of a weighted expectation with `importance_mcse`.
+- Estimate log evidence and its Monte Carlo error from independent draws or runs with `lognormalizer(...; mcse=true)`.
+- Apply a target log-density ratio to existing draws with `reweight` without changing the original samples.
+- Draw local Gaussian or Student-t effects given global parameters with `ConditionalProposal`.
+- Represent correlations with diagonal scales and shared factors using `LowRankGaussian` and `LowRankStudentT`.
+
+### Documentation
+
+- Add 19 figures from the worked examples to illustrate proposal choice, weight concentration, adaptation and estimation error.
+- Publish the manual once the documentation build and doctests pass, independently of the package tests.
+
 ## 0.0.2
 
 ### Breaking changes

@@ -11,13 +11,23 @@ AbstractRadialProposalFamily
 SphericalGaussian
 DiagonalGaussian
 FactorGaussian
+LowRankGaussian
 SphericalStudentT
 DiagonalStudentT
 FactorStudentT
+LowRankStudentT
 BoxUniform
 IndependentGamma
 IndependentLaplace
 proposal_scale_factor
+fit_proposal
+```
+
+## Rare-event fitting
+
+```@docs
+fit_design_point
+fit_cross_entropy
 ```
 
 ## Composition and populations
@@ -25,7 +35,10 @@ proposal_scale_factor
 ```@docs
 AbstractProposalPopulation
 ProposalBank
+fit_masses
+fit_mixture
 ProductProposal
+ConditionalProposal
 TransformedProposal
 ```
 

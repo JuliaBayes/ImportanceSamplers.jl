@@ -12,6 +12,7 @@ ParetoSmoothedSamples
 UnweightedSamples
 normalized_weights
 lognormalizer
+reweight
 psis
 ```
 
@@ -19,6 +20,7 @@ psis
 
 ```@docs
 Statistics.mean
+importance_mcse
 Statistics.var
 Statistics.std
 Statistics.cov

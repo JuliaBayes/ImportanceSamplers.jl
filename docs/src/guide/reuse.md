@@ -99,6 +99,35 @@ Retargeting does not prove that condition.
 On an accelerator, retargeting stages the learned proposal through CPU memory before
 constructing fresh state on the original device. This is a setup cost, not a per-sample transfer.
 
+## Reusing draws for sensitivity analysis
+
+Keep the draws fixed and shift the first coordinate of the target centre by
+`δ`. For the Gaussian target above, the log density ratio is linear in that
+coordinate:
+
+```@example reuse
+logratio(x, δ) = δ * (x[1] - 1) - δ^2 / 2
+shifted = reweight(final_samples, logratio, 0.25)
+mean(shifted)
+```
+
+For several alternatives, put one log ratio per draw in each column:
+
+```@example reuse
+shifts = [-0.25 0.0 0.25]
+ratios = (final_samples.samples[1, :] .- 1) .* shifts .- shifts.^2 ./ 2
+map(eachcol(ratios)) do r
+    alternative = reweight(final_samples, r)
+    (; centre=mean(alternative), ess=inv(sum(abs2, normalized_weights(alternative))))
+end
+```
+
+[`reweight`](@ref) changes neither the proposal nor the draws. The estimates
+share Monte Carlo noise. Check weight concentration for each alternative.
+The new target must be supported by the old one; if coverage is poor, draw
+fresh samples from a suitable proposal. Reweighting an adaptive history
+preserves its dependence and any normalizer caveats.
+
 ## Random streams and failures
 
 Each call stores its continued RNG, available with `current_rng(prepared)`.

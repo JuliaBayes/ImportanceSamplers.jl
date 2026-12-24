@@ -29,6 +29,7 @@ scale: a scalar for spherical proposals, a `Diagonal` wrapper for diagonal
 proposals, or the stored lower-triangular matrix for factor proposals. The result
 borrows storage without copying or transferring parameters. For Student-t
 proposals this is an elliptical scale factor, not a covariance factor.
+Low-rank proposals store diagonal scales and loadings instead of a single factor.
 
 [`current_proposal`](@ref) still returns an independent native snapshot, so its
 parameters remain unchanged when the prepared sampler runs again. No methods
@@ -38,7 +39,7 @@ not the moments of the base proposal. Individual product blocks or an explicit
 transformed proposal's `.base` can be inspected in their own coordinates.
 
 With Distributions.jl loaded, `Normal(q)` converts a scalar native Gaussian and
-`MvNormal(q)` converts a vector native Gaussian. These constructors require CPU
+`MvNormal(q)` converts a spherical, diagonal or factor Gaussian vector. These constructors require CPU
 parameters: transfer accelerator proposals explicitly first. Spherical and
 diagonal Gaussian representations are retained. Factor conversion copies the
 stored lower factor and materializes the covariance required by Distributions,
@@ -49,6 +50,9 @@ to zero or overflow, since their ecosystem representation requires positive
 finite covariance values.
 
 ## Gaussian proposals
+
+For a rare event in standard-normal coordinates, [fit a proposal at the
+failure boundary](@ref design-point-tutorial) with [`fit_design_point`](@ref).
 
 ```@example proposals
 using ImportanceSamplers, PureRNGs, LinearAlgebra
@@ -72,6 +76,18 @@ draw
 
 The spherical form accepts a scalar or a vector location.
 The diagonal and factor forms take vector locations.
+
+```@setup proposals
+Main.Figures.proposals()
+```
+
+![A narrow proposal gives high log weights in the tails. A matched proposal gives constant weights.](widths.svg)
+
+Width determines which draws carry the most weight. For a standard normal
+target, the left panel shows three Gaussian proposals. The right shows their
+log weights. A narrow proposal (dotted) rarely visits the tails but gives
+those draws large weights. A wide one (dashed) favours central draws.
+Matching the target (solid) gives every draw weight one.
 
 Factor a covariance once. Do not pass the covariance itself as `L`.
 The implementation uses multiplication and triangular solves, not a covariance inverse.
@@ -119,6 +135,71 @@ The adaptive methods keep `nu` fixed.
 AMIS, NPMC, CAIS, and FirstOrderGRAMIS require `nu > 2` because they fit covariance.
 Location-only methods accept any finite `nu > 0`.
 None fits `nu` by maximum likelihood.
+
+### Fit from a weighted pilot
+
+To estimate the second moment of a standard normal, give more fitting
+weight to draws whose square differs most from the pilot estimate:
+
+```@example proposals
+target = SphericalGaussian(0.0, 1.0)
+pilot = importance_sample(Threefry4x32(41), target,
+    ImportanceSampling(scalar; nsamples=1024))
+fit = fit_proposal(pilot; functional=abs2)
+production = importance_sample(Threefry4x32(42), target,
+    ImportanceSampling(fit.proposal; nsamples=8192))
+(estimate=mean(abs2, production), mcse=importance_mcse(abs2, production), reference=1.0)
+```
+
+For a self-normalized expectation, [`fit_proposal`](@ref) matches moments
+using masses proportional to ``w_i |f(x_i)-\sum_j w_j f(x_j)|`` for normalized
+pilot weights ``w_i``. The fit combines these factors in log space: a finite
+log weight can matter even if the corresponding probability rounds to zero.
+Omit `functional` to fit the ordinary pilot moments.
+Neither fit guarantees lower variance. Use the same target and fresh production
+draws. [`importance_mcse`](@ref) estimates the error conditional on the fitted
+proposal, not the uncertainty in the fit. For device pilots, only scalar
+summaries and fitted moments return to CPU. Transfer the prepared sampler as usual.
+
+## Conditional proposals
+
+Use [`ConditionalProposal`](@ref) when local effects depend on global parameters.
+Here one global log scale controls the spread of two local effects:
+
+```@example proposals
+globals = SphericalGaussian([0.0], 1.0)
+parameters(x, j) = (0.0, exp(x[1]))
+conditional = ConditionalProposal(globals, 2, parameters)
+joint(z) = -z[1]^2 / 2 - 2z[1] - (z[2]^2 + z[3]^2) * exp(-2z[1]) / 2
+draws = importance_sample(Threefry4x32(71), joint, ImportanceSampling(conditional; nsamples=256))
+extrema(draws.logweights)
+```
+
+The target omits only the Gaussian constants, so the log weights agree up to
+roundoff. The callback receives the global vector and a one-based local index.
+Pass `dof=8.0` for independent Student-t residuals instead. Fit any coefficients
+separately and hold them fixed for sampling. For CUDA, choose the proposal
+precision before transfer and use a device-compatible callback.
+
+## Low-rank correlations
+
+Use one column of `U` per shared Gaussian factor. The diagonal scales
+describe the independent noise left after accounting for those factors.
+
+```@example proposals
+U = [1.0 0.0; 0.4 0.3; 0.0 -0.5]
+q = LowRankGaussian(zeros(3), ones(3), U)
+heavy = LowRankStudentT(5.0, zeros(3), ones(3), U)
+draws = importance_sample(Threefry4x32(45), q, ImportanceSampling(heavy; nsamples=1024))
+mean(draws)
+```
+
+The Gaussian covariance and Student-t scale matrix are both
+`Diagonal(scales .^ 2) + U * U'`. For `d` coordinates and `r` factors,
+preparation costs `O(d (1 + r²))` and each draw and density costs `O(d (1 + r))`.
+Only `cov` materializes the full matrix. Plain IS uses the fused CPU or CUDA
+kernel. On CUDA use a device-compatible callable target; standalone
+`rand_next` and `logdensityof` use CPU storage. These proposals are fixed.
 
 ## Uniform boxes
 
@@ -217,7 +298,9 @@ weighted medians. LAIS moves locations through its upper MCMC transition.
 
 | Family | Fixed IS/static MIS | AMIS/N-PMC | DM-PMC/APIS | LAIS | CAIS/FirstOrderGRAMIS |
 |:--|:--|:--|:--|:--|:--|
-| Gaussian, Student-t | Yes | Yes | Yes | Yes | Yes |
+| Spherical, diagonal, factor Gaussian and Student-t | Yes | Yes | Yes | Yes | Yes |
+| Low-rank Gaussian and Student-t | Plain IS; static MIS on CPU | No | No | No | No |
+| Conditional | Plain IS; static MIS on CPU | No | No | No | No |
 | Box-uniform | Yes | No | No | No | No |
 | Independent Gamma | Yes | Marginal moment fits | Fixed coordinate variance | No | No |
 | Independent Laplace | Yes | Marginal moment fits | Fixed coordinate scale | Fixed coordinate scale | No |

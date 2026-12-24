@@ -137,6 +137,16 @@ remain available for reuse, snapshots, and `retarget`. Failed calls preserve the
 pre-call widths. Native CUDA fits remain on-device without additional numerical
 host reads. Reactant width adaptation is not enabled.
 
+```@setup hais
+Main.Figures.hamiltonian(independent_samples, samples, adaptive_samples)
+```
+
+![Cumulative weight by fraction of draws in HMC-driven LAIS, HAIS and HAIS with width fitting.](concentration.svg)
+
+A steep initial rise means a small fraction of draws carries most of the
+weight. Each curve ranks all 10,000 lower draws from one run. The diagonal
+represents equal weights. These curves measure concentration, not accuracy.
+
 Width adaptation can reduce overdispersion, but cannot guarantee adequate local
 ESS or preserve a minor mode lost through centre cooperation. Inspect weight and
 coverage diagnostics across independent runs. Narrow Gaussian proposals can

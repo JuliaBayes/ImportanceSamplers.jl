@@ -59,6 +59,16 @@ The gain MCSE describes repeated-run uncertainty, not a posterior standard
 deviation or an error bar for one estimate. Fitting and score evaluation add
 cost. Compare complete workflows before claiming an efficiency gain.
 
+```@setup controls
+Main.Figures.errors(raw_errors, adjusted_errors, "Adjusted absolute error", "paired.svg")
+```
+
+![Paired absolute errors with and without the score correction.](paired.svg)
+
+Each point compares two estimates of the second moment in one of 64
+independent workflows. Below the dashed line, the correction reduces
+absolute error. Both scales are logarithmic.
+
 ## The correction
 
 Let ``s(x)=\nabla\log p(x)`` and let ``c`` be the pilot's weighted center.

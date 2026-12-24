@@ -37,6 +37,16 @@ For each round:
 The estimator uses the original raw weights from every round.
 There is no temporal-mixture denominator or resampling step.
 
+```@setup npmc
+Main.Figures.clipping(samples)
+```
+
+![The fit caps the largest ratios while the estimator keeps them.](clipping.svg)
+
+Only the fit clips the ratios. The red dot marks rank 44 among 2,000
+first-round draws. The panel shows the largest 132 ratios before normalization,
+each divided by the largest raw ratio.
+
 Independent Gamma and Laplace use the marginal moment fits described for
 [AMIS](@ref amis-method). They do not fit correlations or use a covariance ridge.
 Degenerate or unrepresentable independent fits fail instead of clipping parameters.

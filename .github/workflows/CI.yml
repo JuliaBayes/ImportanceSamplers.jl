@@ -10,14 +10,13 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
   test:
     name: Julia ${{ matrix.julia }} / ${{ matrix.os }} / ${{ matrix.threads }} threads
     runs-on: ${{ matrix.os }}
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}-test-${{ matrix.os }}-${{ matrix.julia }}-${{ matrix.threads }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     permissions:
       contents: read
       id-token: write
@@ -69,6 +68,9 @@ jobs:
   docs:
     name: Documentation and doctests
     runs-on: ubuntu-latest
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}-docs
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     env:
       JULIA_NUM_THREADS: '4'
     steps:
@@ -95,7 +97,7 @@ jobs:
   deploy-docs:
     name: Deploy documentation
     if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/dev' || startsWith(github.ref, 'refs/tags/v'))
-    needs: [test, docs]
+    needs: docs
     runs-on: ubuntu-latest
     permissions:
       contents: write

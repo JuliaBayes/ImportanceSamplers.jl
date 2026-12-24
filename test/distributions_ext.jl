@@ -65,6 +65,9 @@ end
     @test maximum(abs, result.logweights) < 1e-13
 
     cuts = [Distributions.truncated(Distributions.Exponential(), a, a + 1) for a in (745.0, 1000.0)]
+    # Translated intervals have identical conditional densities at their midpoints.
+    pilot = WeightedSamples([745.5, 1000.5], zeros(2); logtargets=zeros(2))
+    @test fit_masses(pilot, ProposalBank(cuts)).masses ≈ [0.5, 0.5]
     bank = ProposalBank([Distributions.MixtureModel(cuts, [0.2, 0.8]) for _ in 1:2])
     marginal(x) = -(x - (x <= 746 ? 745 : 1000)) - log(-2 * expm1(-1.0))
     sampler = prepare_sampler(Philox4x32(42), marginal, ImportanceSampling(bank; nsamples=32))

@@ -37,6 +37,7 @@ export AbstractImportanceSampler,
     AllZeroWeightsError,
     BatchedFactorExecution,
     BoxUniform,
+    ConditionalProposal,
     DiagonalGaussian,
     DiagonalStudentT,
     DeterministicMixturePMC,
@@ -54,6 +55,8 @@ export AbstractImportanceSampler,
     IndependentLaplace,
     GlobalResampling,
     LocalResampling,
+    LowRankGaussian,
+    LowRankStudentT,
     IdentityTransform,
     IntervalTransform,
     InvalidTransformError,
@@ -92,7 +95,13 @@ export AbstractImportanceSampler,
     current_rng,
     control_variate_mean,
     fit_control_variate,
+    fit_cross_entropy,
+    fit_design_point,
+    fit_masses,
+    fit_mixture,
+    fit_proposal,
     fit_transport,
+    importance_mcse,
     importance_sample,
     importance_sample!,
     lognormalizer,
@@ -102,6 +111,7 @@ export AbstractImportanceSampler,
     prepare_sampler,
     RetainCoordinates,
     retarget,
+    reweight,
     resample_next
 
 include("proposals.jl")
@@ -133,6 +143,7 @@ include("methods/amis.jl")
 include("methods/npmc.jl")
 include("methods/first_order_gramis.jl")
 include("native_execution.jl")
+include("conditional_proposals.jl")
 include("mis_execution.jl")
 include("population_covariance.jl")
 include("first_order_gramis_execution.jl")
@@ -142,6 +153,7 @@ include("npmc_execution.jl")
 include("static_mis_execution.jl")
 include("independent_execution.jl")
 include("laplace_execution.jl")
+include("low_rank_proposals.jl")
 include("independent_population.jl")
 include("independent_adaptation.jl")
 include("population_execution.jl")
@@ -159,8 +171,14 @@ include("results.jl")
 include("psis.jl")
 include("resampling.jl")
 include("statistics.jl")
+include("reweight.jl")
 include("batched_targets.jl")
+include("fitted_proposal.jl")
+include("fitted_mixture.jl")
+include("fit_masses.jl")
 include("fitted_transport.jl")
+include("design_point.jl")
+include("cross_entropy.jl")
 include("batched_gradients.jl")
 include("retained_coordinates.jl")
 include("control_variates.jl")

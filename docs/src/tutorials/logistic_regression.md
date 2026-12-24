@@ -113,16 +113,27 @@ Check its weight ESS independently of the pilot's diagnostics.
 ```@example logistic
 intervals = quantile(samples, [0.025, 0.975])
 new_predictors = [1.0, 0.5, -0.2]
-prediction = mean(
-    beta -> inv(1 + exp(-dot(new_predictors, beta))),
-    samples,
-)
+predict = let x = new_predictors
+    beta -> inv(1 + exp(-dot(x, beta)))
+end
+prediction = mean(predict, samples)
 
 (intervals=intervals, predicted_probability=prediction)
 ```
 
 The intervals are marginal posterior intervals for each coefficient.
 The prediction averages the success probability over posterior uncertainty.
+
+```@setup logistic
+Main.Figures.prediction(samples, new_predictors, prediction)
+```
+
+![The predicted probability rises with the first predictor. The band shows posterior uncertainty.](prediction.svg)
+
+With the second predictor fixed at −0.2, the line gives the posterior mean
+success probability. The band shows pointwise 95% equal-tailed posterior
+intervals for that probability, not for individual binary outcomes.
+The red dot marks the prediction above. All use the 20,000 production draws.
 
 More observations can make prior importance sampling inefficient.
 Adapting the proposal helps only when the pilot reaches the posterior mass.
@@ -134,11 +145,7 @@ They do not measure the numerical error in the estimated prediction.
 For these independent production draws, estimate that error with
 
 ```@example logistic
-weights = normalized_weights(samples)
-probabilities = [
-    inv(1 + exp(-dot(new_predictors, beta))) for beta in eachcol(samples.samples)
-]
-mcse = sqrt(sum(abs2, weights .* (probabilities .- prediction)))
+mcse = importance_mcse(predict, samples)
 (predicted_probability=prediction, monte_carlo_se=mcse)
 ```
 

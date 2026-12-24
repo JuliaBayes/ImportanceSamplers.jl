@@ -53,6 +53,17 @@ Finite-sample estimates differ from these reference values.
 These methods use normalized importance weights. In contrast,
 `mean(samples.samples; dims=2)` ignores the weights and describes the proposal draws.
 
+```@setup first
+Main.Figures.histograms(samples)
+```
+
+![The weighted histogram is narrower and follows the standard normal density.](histograms.svg)
+
+Weighting changes the contribution of each draw, not its location.
+Both histograms use the same 20,000 first coordinates and bin edges.
+The left counts draws. The right sums normalized weights. Both use a density
+scale, with the exact target marginal in blue.
+
 Functions of the sampled parameters use the same interface:
 
 ```@example first

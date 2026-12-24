@@ -1,7 +1,7 @@
 """
     proposal_scale_factor(proposal)
 
-Return the stored scale factor of a native Gaussian or Student-t proposal.
+Return the stored scale factor of a spherical, diagonal or factor Gaussian or Student-t proposal.
 The factor is a scalar for spherical proposals, a `Diagonal` wrapper for diagonal proposals,
 or the stored lower-triangular matrix for factor proposals. For a Student-t law this
 is an elliptical scale factor, not a covariance factor.
