@@ -1,4 +1,5 @@
 using Test, ImportanceSamplers, Statistics, PureRNGs
+import LinearAlgebra
 
 @testset "Self-normalized functional proposal" begin
     for T in (Float32, Float64)
@@ -61,4 +62,12 @@ end
         fit = fit_proposal(pilot; functional=f)
         @test mean(fit.proposal) ≈ Float32(sum(tilted .* pilot.samples) / sum(tilted))
     end
+end
+
+@testset "Rank-one pilot fit retains the residual diagonal" begin
+    A = [1 2 0; 3 0 0; -1 1 2]
+    pilot = WeightedSamples(Float64.([A -A]), zeros(6))
+    fit = fit_proposal(pilot; rank=1, ridge=1e-3)
+    # The second row pivots first. The remaining off-diagonal drops out.
+    @test cov(fit.proposal) ≈ [5 3 -1; 3 9 -3; -1 -3 6] / 3 + (20e-3/9) * LinearAlgebra.I
 end

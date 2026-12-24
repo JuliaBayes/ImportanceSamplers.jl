@@ -10,8 +10,9 @@ deterministic and thread-safe. Its outputs are converted to the global precision
 
 The conditional coordinates have independent Gaussian noise by default.
 Supply positive `dof` in the same precision as `globals` for independent
-Student-t noise. Plain IS uses native kernels; use a device-compatible callback
-and preserve precision on transfer. Parameters are fixed, not fitted.
+Student-t noise. Plain IS and static MIS use native kernels. On CUDA, preserve
+precision and use a device-compatible callback. Banks require one isbits
+callback type. Parameters are fixed, not fitted.
 """
 struct ConditionalProposal{G,F,R}
     globals::G
@@ -34,11 +35,15 @@ _proposal_dimension(q::ConditionalProposal) = _proposal_dimension(q.globals) + q
 _native_fused_float_type(q::ConditionalProposal) = _native_fused_float_type(q.globals)
 _default_mass_type(q::ConditionalProposal) = _native_fused_float_type(q)
 
-function _copy_to_device(device, q::ConditionalProposal)
+function _check_conditional_precision(device, precision)
     T = applicable(eltype, device) ? eltype(device) : Nothing
-    if T <: AbstractFloat && T !== _native_fused_float_type(q)
+    if T <: AbstractFloat && T !== precision
         throw(ArgumentError("choose conditional proposal precision before device transfer"))
     end
+end
+
+function _copy_to_device(device, q::ConditionalProposal)
+    _check_conditional_precision(device, _native_fused_float_type(q))
     return device(deepcopy(q))
 end
 
@@ -111,6 +116,7 @@ end
 
 @inline function _native_generate_sample!(
     samples, slot, q::ConditionalProposal, transform::_NoSampleTransform, inputs, offset,
+    cache_density=true,
 )
     scaled, uniforms, uniform_offset = inputs
     d = _proposal_dimension(q.globals)
@@ -130,12 +136,14 @@ end
         y = _native_sample_coordinate(law, _ScaledNormals(normals, multiplier), noise_offset, 1)
         isfinite(y) || return density, _NATIVE_GENERATED_NONFINITE, 0
         samples[d+j, slot] = y
-        density, correction = _add_conditional_logdensity(density, correction, law, y)
+        if cache_density
+            density, correction = _add_conditional_logdensity(density, correction, law, y)
+        end
         noise_offset += _native_normal_stride(q.noise)
         uniform_offset += _native_uniform_stride(q.noise)
     end
     # Keep the conditional sum beyond the global solve scratch to evaluate parameters once.
-    normals[offset+d] = density
+    cache_density && (normals[offset+d] = density)
     return zero(density), UInt16(0), 0
 end
 

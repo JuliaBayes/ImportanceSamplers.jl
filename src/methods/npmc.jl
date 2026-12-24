@@ -6,7 +6,7 @@ Gaussian, Student-t, independent Gamma or independent Laplace proposal and a
 fixed round schedule, as accepted by [`AMIS`](@ref). Each round fits moments
 using weights clipped at the `isqrt(n)`-th largest weight, where `n` is the
 round size. Gaussian/Student-t fits add the same scale-aware covariance ridge
-as AMIS. Independent families fit marginal moments without a ridge and reject
+as AMIS. Low-rank fits retain the initial rank. Independent families fit marginal moments without a ridge and reject
 degenerate or unrepresentable parameters. Student-t fits require `nu > 2`,
 retain `nu`, and convert covariance to Student-t scale before publication.
 

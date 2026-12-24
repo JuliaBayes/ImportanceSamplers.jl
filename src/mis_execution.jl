@@ -575,6 +575,12 @@ function _launch_factor_batch_mis_round!(
 end
 
 @inline _mis_dimension(bank) = size(bank.locations, 1)
+@inline _mis_draw_stride(bank) = _mis_dimension(bank)
+_mis_draw_buffers(normal, radial) = normal
+
+@inline _mis_draw!(samples, i, bank, random, offset, slot) =
+    _native_store_sample!(samples, i, bank, random, offset, slot) ?
+    UInt16(0) : _NATIVE_GENERATED_NONFINITE
 
 function _allocate_mis_solve_scratch(
     prototype,
@@ -611,23 +617,10 @@ end
     solve_scratch,
 ) where {T}
     generating_slot = @inbounds assignments[sample_index]
-    dimension = _mis_dimension(bank)
-    normal_offset = (sample_index - 1) * dimension + 1
-    valid = _native_store_sample!(
-        samples,
-        sample_index,
-        bank,
-        normal_buffer,
-        normal_offset,
-        generating_slot,
-    )
-    if !valid
-        _record_native_failure!(
-            failure_storage,
-            sample_index,
-            0,
-            _NATIVE_GENERATED_NONFINITE,
-        )
+    normal_offset = (sample_index - 1) * _mis_draw_stride(bank) + 1
+    reason = _mis_draw!(samples, sample_index, bank, normal_buffer, normal_offset, generating_slot)
+    if !iszero(reason)
+        _record_native_failure!(failure_storage, sample_index, 0, reason)
         return false, T(-Inf), T(-Inf), generating_slot, T(-Inf)
     else
         sample = _native_sample_at(samples, sample_index)
@@ -813,7 +806,7 @@ function _launch_mis_round!(
             _deferred_target(target), bank, assignments, denominator, solve_scratch, execution)
         return _finish_batch_weights!(output, target.target, samples, failure_storage, execution)
     end
-    backend = KernelAbstractions.get_backend(normal_buffer)
+    backend = KernelAbstractions.get_backend(samples)
     launch_scratch = _fused_mis_solve_scratch(
         solve_scratch,
         backend,

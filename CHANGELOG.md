@@ -2,9 +2,15 @@
 
 ## Unreleased (0.0.4)
 
+### Added
+
+- Use low-rank and conditional proposal banks in static MIS on CPU and CUDA.
+- Fit a low-rank Student-t with `fit_proposal(pilot; rank=r)` without forming a dense covariance.
+- Adapt low-rank Gaussian and Student-t proposals in AMIS, N-PMC, DM-PMC, APIS, LAIS, HAIS, CAIS and FirstOrderGRAMIS on CPU and CUDA.
+
 ### Breaking changes
 
-None.
+- Packed low-rank and conditional banks use batched random draws. Seeded static MIS samples and continued streams can differ from 0.0.3.
 
 ## 0.0.3
 

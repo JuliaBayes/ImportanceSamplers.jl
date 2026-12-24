@@ -98,6 +98,12 @@ An invalid fitted factor fails the call and leaves the committed population unch
 Student-t proposals require `nu > 2`.
 Preconditioning and fitting use actual covariance before conversion to Student-t scale.
 
+With [low-rank proposals](@ref low-rank-correlations), each component retains
+its rank. The fit combines the weighted observations and the old loadings
+before projection. It retains the old independent variance in proportion
+to `1 - covariance_rate`. Gradient moves and repulsion use the current
+proposal covariances without further approximation.
+
 ## Differences from published GRAMIS
 
 | Aspect | This implementation |

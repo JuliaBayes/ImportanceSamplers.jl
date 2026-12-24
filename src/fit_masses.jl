@@ -36,7 +36,8 @@ function fit_masses(pilot::WeightedSamples, bank::ProposalBank;
     return _with_backend_device(device) do
         prepared = _proposal_density(active)
         if active isa _PackedStaticBank
-            scalar = !(active isa _PackedFactorBank) && active.layout isa _ScalarGaussianLayout
+            scalar = active isa Union{_PackedDiagonalBank,_PackedIndependentBank} &&
+                     active.layout isa _ScalarGaussianLayout
             expected = scalar ? (length(pilot),) : (_mis_dimension(active), length(pilot))
             size(samples) == expected ||
                 throw(DimensionMismatch("pilot and bank sample layouts differ"))

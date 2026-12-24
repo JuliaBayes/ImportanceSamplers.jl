@@ -286,9 +286,11 @@ end
 function _cais_install!(method_state, round, execution)
     workspace = method_state.workspace
     candidate = method_state.candidate_bank
-    _scale_population_factors!(workspace.fitted_factors, candidate.family, nothing, execution)
-    _install_cais_factors!(candidate, workspace.fitted_factors, execution)
-    _update_cais_lognormalizers!(candidate, workspace.fitted_factors, execution)
+    if workspace.fitted_factors !== nothing
+        _scale_population_factors!(workspace.fitted_factors, candidate.family, nothing, execution)
+        _install_cais_factors!(candidate, workspace.fitted_factors, execution)
+        _update_cais_lognormalizers!(candidate, workspace.fitted_factors, execution)
+    end
     copyto!(view(workspace.local_ess_history, :, round), workspace.local_ess)
     copyto!(
         view(workspace.tempering_power_history, :, round),
@@ -410,6 +412,7 @@ function _preflight_accelerator_method(
             _preflight_kernel_argument(device, round_kernel, argument)
         end
     end
+    bank isa _PackedLowRankBank && return nothing
     for (kernel, arguments) in (
         (
             _cooperative_population_local_weights_kernel!(
