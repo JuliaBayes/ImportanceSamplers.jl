@@ -56,7 +56,7 @@ function (device::MLDataDevices.AbstractDevice)(result::ParetoSmoothedSamples)
     )
 end
 
-function lognormalizer(::ParetoSmoothedSamples)
+function lognormalizer(::ParetoSmoothedSamples; mcse::Bool=false)
     throw(
         ArgumentError("PSIS changes the normalizer estimator; use the original raw result"),
     )

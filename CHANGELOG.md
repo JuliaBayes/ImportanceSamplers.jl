@@ -9,6 +9,7 @@
 - Fit a Student-t proposal to pilot draws with `fit_proposal`, optionally for a specific expectation.
 - Fit random-mixture probabilities for an existing proposal bank with `fit_masses`.
 - Estimate the Monte Carlo standard error of a weighted expectation with `importance_mcse`.
+- Estimate log evidence and its Monte Carlo error from independent draws or runs with `lognormalizer(...; mcse=true)`.
 - Apply a target log-density ratio to existing draws with `reweight` without changing the original samples.
 - Draw local Gaussian or Student-t effects given global parameters with `ConditionalProposal`.
 - Represent correlations with diagonal scales and shared factors using `LowRankGaussian` and `LowRankStudentT`.

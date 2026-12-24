@@ -406,6 +406,29 @@ end
     @test eltype(normalized_weights(float32_result)) === Float32
 end
 
+@testset "Log evidence and its Monte Carlo error" begin
+    result = WeightedSamples(zeros(3), 1000 .+ log.([1.0, 3.0, 0.0]))
+    estimate = lognormalizer(result; mcse=true)
+    @test estimate.logZ ≈ lognormalizer(result)
+    @test estimate.mcse ≈ std([1, 3, 0]) / (sqrt(3) * (4/3))
+
+    # Equal run weights, not equal draw weights. A run with zero evidence counts.
+    run(w) = WeightedSamples(zeros(length(w)), w; diagnostics=(method=:amis,))
+    a, b = run(fill(1f8, 2)), run(Float32[1f8, -Inf, -Inf, -Inf])
+    @test_throws ArgumentError lognormalizer(a; mcse=true)
+    @test lognormalizer([a, b]; mcse=true).mcse ≈ 0.6f0
+    zero_run = run([-Inf])
+    pair = lognormalizer([run([log(4.0)]), zero_run]; mcse=true)
+    @test pair.logZ ≈ log(2)
+    @test pair.mcse ≈ 1
+    @test_throws AllZeroWeightsError lognormalizer([zero_run, zero_run]; mcse=true)
+
+    near = WeightedSamples(zeros(Float32, 2), Float32[0, -1f-24])
+    @test lognormalizer(near; mcse=true).mcse ≈ 5f-25
+    flat = WeightedSamples(zeros(Float32, 2), zeros(Float32, 2))
+    @test lognormalizer([near, flat]; mcse=true).mcse ≈ 2.5f-25
+end
+
 @testset "typed result iteration" begin
     scalar_result = WeightedSamples([1.0, 2.0], [-2.0, -1.0])
     scalar_record = @inferred scalar_result[1]
