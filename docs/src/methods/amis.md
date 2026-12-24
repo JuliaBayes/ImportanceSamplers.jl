@@ -16,7 +16,8 @@ end
 
 initial = SphericalStudentT(5.0, zeros(2), 2.0)
 algorithm = AMIS(initial; rounds=4, round_size=2_000)
-prepared = prepare_sampler(Threefry4x32(42), logtarget, algorithm)
+rng = Threefry4x32(42)
+prepared = prepare_sampler(rng, logtarget, algorithm)
 samples = importance_sample!(prepared)
 
 (count=length(samples), mean=mean(samples), covariance=cov(samples))
@@ -27,9 +28,8 @@ The initial proposal is spherical, but adaptation learns a full covariance.
 
 ```@setup amis
 # Replay prefixes to retrieve each generating proposal via the public snapshot API.
-fits = map(1:3) do rounds
-    prefix = prepare_sampler(Threefry4x32(42), logtarget,
-                             AMIS(initial; rounds, round_size=2_000))
+fits = map(1:(algorithm.rounds - 1)) do rounds
+    prefix = prepare_sampler(rng, logtarget, AMIS(initial; rounds, round_size=algorithm.round_size))
     importance_sample!(prefix)
     current_proposal(prefix)
 end

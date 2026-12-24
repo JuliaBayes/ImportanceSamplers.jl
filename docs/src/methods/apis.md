@@ -55,10 +55,10 @@ Main.Figures.apis(samples, bank, logtarget)
 
 ![Local ratios can exceed mixture ratios for draws near the second proposal.](local.svg)
 
-The same draw has two roles. The plot uses the first 250 draws from proposal 1
-in round one. Its own density gives the purple fitting
-ratio. The mixture also counts proposal 2, which lowers the blue estimation
-ratio near that proposal.
+Each of the first 250 draws from proposal 1 in round one appears twice.
+Triangles use the generating density for fitting. Circles use the mixture
+density for estimation. Near proposal 2, the mixture density is higher,
+so the estimation ratio is lower.
 
 Output weights never change under a later population.
 All epochs remain in the result.

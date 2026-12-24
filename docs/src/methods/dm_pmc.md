@@ -50,7 +50,7 @@ global_algorithm = DeterministicMixturePMC(
     bank; rounds=4, round_size=2_000, resampling=GlobalResampling(),
 )
 global_samples = importance_sample(Threefry4x32(42), logtarget, global_algorithm)
-mean(global_samples)
+(local_count=length(samples), global_count=length(global_samples))
 ```
 
 ```@setup dmpmc

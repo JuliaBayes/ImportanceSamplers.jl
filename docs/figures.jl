@@ -180,8 +180,10 @@ function apis(samples, bank, logtarget)
     draws = samples.samples[:, idx]
     q = first(bank.proposals)
     fitting = [logtarget(x) - logdensityof(q, x) for x in eachcol(draws)]
-    scatter!(ax, draws[1, :], fitting; markersize=4, color=(purple, 0.5), label="Local fit")
-    scatter!(ax, draws[1, :], samples.logweights[idx]; markersize=4, color=(blue, 0.5), label="Estimation")
+    scatter!(ax, draws[1, :], fitting; marker=:utriangle, markersize=7, color=(purple, 0.7),
+             label="Local fit" => (; markersize=16))
+    scatter!(ax, draws[1, :], samples.logweights[idx]; markersize=5, color=(blue, 0.7),
+             label="Estimation" => (; markersize=12))
     axislegend(ax; position=:lt, framevisible=false)
     finish(fig, "local.svg")
 end
