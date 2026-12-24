@@ -46,7 +46,11 @@ end
     @test changed.logweights == [-Inf, -Inf, log(3.0)]
 end
 
-@testset "Float16 log shifts" begin
+@testset "Log shifts across precisions" begin
+    counts = WeightedSamples([0.0, 1.0], fill(-2.0^60, 2); logtargets=fill(-2f0^60, 2))
+    changed = reweight(counts, [2^60, 2^60+1])
+    @test changed.logweights == changed.logtargets == [0, 1]
+
     result = WeightedSamples([0.0, 1.0], Float16[0, 1]; logtargets=Float16[0, 1])
     shifted = reweight(result, Float16[2048, 2048])
     @test mean(shifted) == mean(result)

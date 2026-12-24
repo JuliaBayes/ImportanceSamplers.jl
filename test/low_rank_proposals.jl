@@ -39,6 +39,25 @@ import DensityInterface, LinearAlgebra, Statistics
     at(x) = DensityInterface.logdensityof(q, fill(x, 2))
     @test at(0f0) - at(1f6) ≈ 0.5f0
 
+    # Two equal columns double the shared variance, not the diagonal noise.
+    redundant = LowRankGaussian(zeros(Float32, 2), ones(Float32, 2), fill(1f7, 2, 2))
+    peak = DensityInterface.logdensityof(redundant, zeros(Float32, 2))
+    @test peak - DensityInterface.logdensityof(redundant, fill(1f7, 2)) ≈ 0.25f0
+    # A one-ulp perturbation restores a second direction. For a 2×2 U,
+    # det(I + U*U') = 1 + sum(abs2, U) + det(U)^2.
+    s = 1f8
+    U = Float32[s s; s nextfloat(s)]
+    near = LowRankGaussian(zeros(Float32, 2), ones(Float32, 2), U)
+    logdet = log1p(sum(abs2, Float64.(U)) + (Float64(s) * eps(s))^2)
+    @test DensityInterface.logdensityof(near, zeros(Float32, 2)) ≈ Float32(-log(2π) - logdet / 2)
+
+    # Each small term is below one ulp of the leading square, but their sum matters.
+    x = fill(0.0625f0, 32768)
+    x[1] = 256f0
+    isotropic = LowRankGaussian(zero(x), ones(Float32, length(x)), zeros(Float32, length(x), 0))
+    expected = Float32(-(length(x) * log(2π) + sum(abs2, Float64.(x))) / 2)
+    @test DensityInterface.logdensityof(isotropic, x) ≈ expected atol=2eps(expected)
+
     # Split the radius along and perpendicular to the shared direction.
     d = 1024
     shared = LowRankGaussian(zeros(Float32, d), ones(Float32, d), fill(1f6, d, 1))

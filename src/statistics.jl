@@ -30,34 +30,62 @@ function Statistics.mean(f, result::_AbstractWeightedSamples)
     end
 end
 
-function _functional_values(values::AbstractVector{<:Real}, result, weights, threaded)
+function _functional_values(values::AbstractVector{<:Real}, result, weights, threaded, T=eltype(weights))
     Base.require_one_based_indexing(values)
     length(values) == length(result) ||
         throw(DimensionMismatch("cached values must match the sample count"))
     _storage_device(values) == _storage_device(weights) ||
         throw(ArgumentError("cached values must match the sample device"))
-    T = eltype(weights)
     return ifelse.(iszero.(weights), zero(T), T.(values))
+end
+
+function _functional_type(f, result)
+    T = f isa AbstractVector ? eltype(f) : Base.promote_op(f, _functional_sample_type(result))
+    T <: Real && isconcretetype(T) ||
+        throw(ArgumentError("functional must return one concrete real value per sample"))
+    return T
 end
 
 _fit_functional_type(::Nothing, result) = eltype(result.logweights)
 function _fit_functional_type(f, result)
-    T = f isa AbstractVector ? eltype(f) : Base.promote_op(f, _functional_sample_type(result))
-    T <: Real && isconcretetype(T) ||
-        throw(ArgumentError("functional must return one concrete real value per sample"))
-    # Integer measurements such as adjacent timestamps can coincide in Float32.
+    T = _functional_type(f, result)
     return T <: Integer && T !== Bool ? float(T) : T
 end
 
-function _functional_values(f, result, weights, threaded)
-    _fit_functional_type(f, result)
-    values = similar(weights)
+function _functional_values(f, result, weights, threaded, T=eltype(weights))
+    values = similar(weights, T)
     samples = result.samples
     tasks = threaded ? Threads.nthreads(:default) : 1
     AcceleratedKernels.foreachindex(values; max_tasks=tasks, min_elems=4096) do k
         values[k] = iszero(weights[k]) ? zero(eltype(values)) : f(_sample_at(samples, k))
     end
     return values
+end
+
+function _functional_offsets(f, result, weights, k, threaded, roots=nothing)
+    T = eltype(weights)
+    R = _functional_type(f, result)
+    # Subtract integer timestamps before converting to floating point.
+    raw = _functional_values(f, result, weights, threaded, R <: Integer && R !== Bool ? R : T)
+    origin = eltype(raw)(sum(view(raw, k:k)))
+    values = eltype(raw) === T ? raw : similar(weights)
+    if roots !== nothing
+        values .= _scaled_deviation.(raw, origin, roots ./ 2)
+        return origin, values
+    end
+    # Protect subnormal differences and leave room for the signed sum.
+    # A global division by the largest spacing can erase smaller observations.
+    bound = eltype(raw) <: Integer ? one(T) : maximum(abs, raw)
+    isfinite(bound) || throw(ArgumentError("nonfinite functional on pilot support"))
+    scale = bound < floatmin(T) / eps(T) ? inv(floatmin(T)) :
+        bound > floatmax(T) / (2 * length(raw)) ? T(0.5) / length(raw) : one(T)
+    values .= _scaled_deviation.(raw, origin, scale)
+    return T(origin) * scale, values, scale
+end
+
+function _scaled_deviation(x::I, origin::I, scale::T) where {I<:Integer,T<:AbstractFloat}
+    signbit(x) != signbit(origin) && return scale * (T(x) - T(origin))
+    return scale * (x < origin ? -T(origin - x) : T(x - origin))
 end
 
 # Apply the two square-root factors separately: a probability can underflow
@@ -70,40 +98,32 @@ function _root_weights!(roots::AbstractVector{T}, logw) where {T}
     return roots
 end
 
-function _logabs_centered_functional!(values::AbstractVector{T}, logw) where {T}
-    scale = eps(maximum(abs, values))
-    isfinite(scale) || throw(ArgumentError("invalid functional"))
-    index = argmax(logw)
-    origin = sum(view(values, index:index)) / scale
-    values .= values ./ scale .- origin
-
-    # Normalize the signed first moment separately. The mass away from the
-    # origin may underflow even when its log contribution is significant.
-    shifted = T.(logw) .- maximum(logw)
+function _logabs_centered_functional!(values::AbstractVector{T}, logw, peak) where {T}
+    shifted = T.(logw) .- peak
     total = sum(exp, shifted)
+    # Separate square-root factors preserve tiny weights times large values.
+    # Keep the signed mean in linear arithmetic so exact cancellations survive.
     shifted .= ifelse.(iszero.(values), T(-Inf), shifted)
-    peak = maximum(shifted)
-    isfinite(peak) || throw(ArgumentError("constant functional on pilot support"))
-    shifted .= exp.(shifted .- peak)
-    moment = _weighted_sum(values, shifted) / total
-    logdelta = log(abs(moment)) + peak
-    factor = exp(peak / 2)
-    delta = moment * factor * factor
+    anchor = maximum(shifted)
+    isfinite(anchor) || throw(ArgumentError("nonfinite or constant functional on pilot support"))
+    shifted .= exp.((shifted .- anchor) ./ 2)
+    shifted .= (values .* shifted) .* shifted
+    moment = sum(shifted) / total
+    logdelta = log(abs(moment)) + anchor
+    factor = exp(anchor / 2)
+    delta = (moment * factor) * factor
     values .= ifelse.(iszero.(values), logdelta, log.(abs.(values .- delta)))
-    return (; scale, functional_mean=scale * (origin + delta))
+    return delta
 end
 
 function _centered_estimate(f, result, threaded)
     logw = result.logweights
     T = promote_type(Float32, eltype(logw), _fit_functional_type(f, result))
     roots = _root_weights!(similar(logw, T), logw)
-    values = _functional_values(f, result, roots, threaded)
+    origin, values = _functional_offsets(f, result, roots, argmax(roots), threaded, roots)
     all(isfinite, values) || throw(ArgumentError("nonfinite functional values"))
-    k = argmax(roots)
-    origin = sum(view(values, k:k))
     # Half-differences keep opposite extremes finite. Preserve the offset
     # separately so restoring a large common origin cannot erase run variation.
-    values .= _scaled_deviation.(values, origin, roots ./ 2)
     delta = _weighted_sum(values, roots)
     return (; origin, delta, values, roots)
 end
@@ -145,7 +165,7 @@ function importance_mcse(f, runs::AbstractVector{<:WeightedSamples}; threaded::B
     end
     reference = first(parts)[1]
     means = map(parts) do (origin, delta)
-        _scaled_deviation(origin, reference, one(origin) / 2) + delta
+        _scaled_deviation(origin, reference, oftype(delta, 0.5)) + delta
     end
     scale = maximum(abs, means)
     iszero(scale) && return scale

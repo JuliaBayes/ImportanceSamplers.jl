@@ -34,7 +34,7 @@ function fit_masses(pilot::WeightedSamples, bank::ProposalBank;
     device isa MLDataDevices.ReactantDevice &&
         throw(ArgumentError("mass fitting does not support Reactant"))
     return _with_backend_device(device) do
-        prepared = active
+        prepared = _proposal_density(active)
         if active isa _PackedStaticBank
             scalar = !(active isa _PackedFactorBank) && active.layout isa _ScalarGaussianLayout
             expected = scalar ? (length(pilot),) : (_mis_dimension(active), length(pilot))
@@ -57,7 +57,7 @@ end
 
 function _mass_fit_data(::Type{T}, pilot, bank, functional, threaded) where {T}
     samples, logw, target = pilot.samples, pilot.logweights, pilot.logtargets
-    peak = maximum(logw)
+    peak, index = functional === nothing ? (maximum(logw), 0) : findmax(logw)
     isfinite(peak) || throw(AllZeroWeightsError())
     terms = similar(logw, T)
     k = length(bank.logmasses)
@@ -94,8 +94,8 @@ function _mass_fit_data(::Type{T}, pilot, bank, functional, threaded) where {T}
         # A finite log weight may underflow in the mean but still contribute
         # to the second moment if the new bank has low density there.
         mask = T.(isfinite.(logw))
-        values = _functional_values(functional, pilot, mask, threaded)
-        _logabs_centered_functional!(values, logw)
+        _, values = _functional_offsets(functional, pilot, mask, index, threaded)
+        _logabs_centered_functional!(values, logw, peak)
         terms .+= 2 .* values
     end
     offset = maximum(terms)

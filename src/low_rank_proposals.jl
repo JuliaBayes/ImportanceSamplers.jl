@@ -3,6 +3,7 @@ struct _LowRankProposal{F,V,M,T}
     location::V
     scales::V
     U::M
+    basis::M
     diagonal::V
     gains::M
     lognormalizer::T
@@ -41,9 +42,41 @@ function _low_rank_proposal(family, location, scales, U)
     U isa AbstractMatrix{T} && size(U, 1) == length(μ) && all(isfinite, U) ||
         throw(ArgumentError("U must be a finite matrix matching location length and precision"))
     factors = Matrix(U)
-    diagonal, gains = _low_rank_cholesky(σ, factors)
+    basis = _innovation_basis(factors, σ)
+    diagonal, gains = _low_rank_cholesky(σ, basis)
     lognormalizer = _radial_lognormalizer(family, T, length(μ), sum(log, diagonal))
-    return _LowRankProposal(family, μ, σ, factors, diagonal, gains, lognormalizer)
+    return _LowRankProposal(family, μ, σ, factors, basis, diagonal, gains, lognormalizer)
+end
+
+# If the diagonal variance is below one ulp of a loading's square, align
+# the strongest remaining row with one latent axis. Rotating columns keeps
+# U*U' unchanged. Draw with the original U to preserve the seeded stream.
+function _innovation_basis(U::Matrix{T}, scales) where {T}
+    basis = U
+    d, r = size(U)
+    for i in 1:min(d, r - 1)
+        current = basis
+        strength, pivot = findmax(axes(U, 1)) do k
+            maximum(abs, view(current, k, i:r)) / scales[k]
+        end
+        strength * sqrt(eps(T)) > 1 || break
+        for j in (i + 1):r
+            a, b = basis[pivot, i], basis[pivot, j]
+            iszero(b) && continue
+            basis === U && (basis = copy(U))
+            h = hypot(a, b)
+            isfinite(h) || throw(ArgumentError("low-rank factorization overflow"))
+            c, s = a / h, b / h
+            for k in axes(U, 1)
+                x, y = basis[k, i], basis[k, j]
+                # Retain small orthogonal loadings when the products nearly cancel.
+                sx = s * x
+                basis[k, i] = fma(c, x, s*y)
+                basis[k, j] = fma(c, y, -sx) - fma(s, x, -sx)
+            end
+        end
+    end
+    return basis
 end
 
 # C is a square root of the remaining latent covariance. For each row,
@@ -110,7 +143,7 @@ function _low_rank_solve!(work, offset, correction, q, sample, shift)
         work[latent + j] = zero(T)
         correction[j] = zero(T)
     end
-    squared = zero(T)
+    squared = roundoff = zero(T)
     for i in eachindex(q.location)
         x, μ = sample[i], q.location[i]
         if !iszero(shift)
@@ -120,17 +153,17 @@ function _low_rank_solve!(work, offset, correction, q, sample, shift)
         # every subsequent row. Apply both parts before standardizing.
         residual = x - μ
         for j in axes(q.U, 2)
-            residual = fma(-q.U[i, j], work[latent + j], residual)
+            residual = fma(-q.basis[i, j], work[latent + j], residual)
         end
         for j in axes(q.U, 2)
-            residual = fma(-q.U[i, j], correction[j], residual)
+            residual = fma(-q.basis[i, j], correction[j], residual)
         end
         y = residual / q.diagonal[i]
         if isfinite(y)
             remainder = fma(-q.diagonal[i], y, residual) / q.diagonal[i]
         else
             y = _factor_standardized_coordinate(x, μ, r + 1,
-                j -> j == r + 1 ? q.diagonal[i] : q.U[i, j],
+                j -> j == r + 1 ? q.diagonal[i] : q.basis[i, j],
                 j -> work[latent + j])
             if !isfinite(y)
                 work[offset + i - 1] = y
@@ -142,7 +175,9 @@ function _low_rank_solve!(work, offset, correction, q, sample, shift)
             remainder = zero(T)
         end
         work[offset + i - 1] = y
-        squared += y * y
+        squared, roundoff = _compensated_add(squared, roundoff, y * y)
+        # Preserve overflow for the Student-t log-radius fallback.
+        isfinite(squared) || (roundoff = zero(T))
         # Carry the division, product and addition roundoff into the next row.
         for j in axes(q.U, 2)
             gain = q.gains[i, j]
@@ -271,6 +306,8 @@ function Adapt.adapt_structure(device::MLDataDevices.AbstractDevice, q::_LowRank
         q = q.family isa GaussianFamily ? LowRankGaussian(args...) :
             LowRankStudentT(T(q.family.dof), args...)
     end
-    return _LowRankProposal(q.family, device(q.location), device(q.scales), device(q.U),
+    U = device(q.U)
+    basis = q.basis === q.U ? U : device(q.basis)
+    return _LowRankProposal(q.family, device(q.location), device(q.scales), U, basis,
         device(q.diagonal), device(q.gains), q.lognormalizer)
 end

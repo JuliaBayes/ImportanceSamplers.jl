@@ -21,7 +21,7 @@ end
     pair = WeightedSamples(Float32[0, 1], zeros(Float32, 2))
     @test importance_mcse([-limit, limit], pair) ≈ limit / sqrt(2f0)
     @test importance_mcse(x -> 2.0^24 + x, pair) ≈ sqrt(1/8)
-    @test importance_mcse([1_700_000_000, 1_700_000_001], pair) ≈ sqrt(1/8)
+    @test importance_mcse([2^60, 2^60 + 1], pair) ≈ sqrt(1/8)
     rare = WeightedSamples([0.0, 1e48], Float32[0, -110])
     @test importance_mcse(identity, rare) ≈ sqrt(2) * 1e48 * exp(-110)
 

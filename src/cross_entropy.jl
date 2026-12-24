@@ -43,7 +43,10 @@ function fit_cross_entropy(
     else
         prepared
     end
-    rank = ceil(Int, elite_fraction * float(nsamples))
+    # Widening 0.1f0 before multiplying by 10 moves the rank from one to two.
+    fraction = elite_fraction isa Float16 && nsamples > floatmax(Float16) ?
+        Float32(elite_fraction) : elite_fraction
+    rank = min(nsamples, ceil(Int, fraction * nsamples))
     proposal, diagnostics = _with_backend_device(device) do
         _fit_cross_entropy(pilot, rank, maxiters)
     end

@@ -27,6 +27,13 @@ using Test, ImportanceSamplers, PureRNGs
     end
     @test fit_masses(pilot, bank; functional=x -> 1.0 + 1e-10 * x).masses ≈ [0.5, 0, 0.5]
 
+    # An exactly centered draw must not attract mass even at very low proposal density.
+    boxes = ProposalBank([BoxUniform(0f0, 1f0), BoxUniform(2f0, 1f24), BoxUniform(1f0, 2f0)])
+    uniform = WeightedSamples(Float32[0.5, 2.5, 1.5], zeros(Float32, 3);
+        logtargets=fill(-log(3f0), 3))
+    centered = fit_masses(uniform, boxes; functional=Float32[-1e6, 0, 1e6], min_mass=1f-4)
+    @test centered.masses ≈ Float32[0.49995, 0.0001, 0.49995]
+
     # The fitted mixture is proportional to the target on both pilot points,
     # minimizing the sum of squared targets divided by mixture densities.
     gaussians = ProposalBank([FactorGaussian([m], ones(1, 1)) for m in (-1.0, 1.0)],

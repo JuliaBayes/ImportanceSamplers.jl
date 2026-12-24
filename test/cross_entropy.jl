@@ -17,6 +17,12 @@ using ImportanceSamplers, PureRNGs, Statistics, Test
     @test only(mean(fit.proposal)) ≈ sum(y[failed] .* ratios) / sum(ratios)
     @test fit.rng == continued
 
+    top = sort(first(randn_next(rng, Float32, 10)); rev=true)
+    boundary = (top[1] + top[2]) / 2
+    single = fit_cross_entropy(rng, u -> boundary - u[1], [0f0];
+        nsamples=10, elite_fraction=0.1f0, maxiters=1)
+    @test only(mean(single.proposal)) == top[1]
+
     # All unscaled Float32 ratios underflow. Include every tie at zero.
     shifted = SphericalGaussian(Float32[15], 1f0)
     tail = fit_cross_entropy(rng, u -> max(0f0, 15f0-u[1]), shifted; nsamples=64)
