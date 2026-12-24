@@ -41,6 +41,7 @@ test_files = if isempty(ARGS)
         "reweight",
         "psis",
         "design_point",
+        "cross_entropy",
         "fitted_proposal",
         "fitted_transport",
         "control_variates",

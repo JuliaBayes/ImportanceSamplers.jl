@@ -83,6 +83,33 @@ zero. The mean over **all** draws estimates the original probability:
 Normalizing the weights first would instead condition on failure.
 The standard error above applies to independent fixed-proposal draws.
 
+## Fitting without gradients
+
+[`fit_cross_entropy`](@ref) uses a pilot run to move the Gaussian mean.
+It needs a signed margin, which can have corners. Use the continued RNG
+for fresh production draws:
+
+```@example reliability
+pilot = fit_cross_entropy(Threefry4x32(14), g, zeros(2); nsamples=1024)
+production = importance_sample(pilot.rng, logfailure,
+    ImportanceSampling(pilot.proposal; nsamples=20_000))
+(
+    thresholds=pilot.diagnostics.thresholds,
+    centre=mean(pilot.proposal),
+    probability=exp(lognormalizer(production)),
+    monte_carlo_se=std(exp.(production.logweights)) / sqrt(length(production)),
+)
+```
+
+By default the pilot selects the lowest 10% of margins, including ties,
+until that cutoff reaches zero. The last update uses **all** failures.
+Each update weights selected draws by the original density divided by
+the current proposal density. The fitted mean therefore targets the mean
+conditional on failure, not the closest boundary point. This is the
+fixed-covariance Gaussian case of
+[de Boer et al., Algorithm 2.1](https://people.smp.uq.edu.au/DirkKroese/ps/aortut.pdf#page=13).
+One shift can miss separated failure regions.
+
 ## Adaptive and multiple proposals
 
 The fitted proposal also initializes AMIS or N-PMC. To measure uncertainty
@@ -133,7 +160,7 @@ absolute margin decreases sufficiently. This is a local search. Different
 starts may reach the same point or a stationary point that is not closest.
 Inspect the centres and diagnostics before sampling.
 
-Fit on the CPU. For non-Gaussian inputs, express the margin and target in
+Fit design points on the CPU. For non-Gaussian inputs, express the margin and target in
 independent standard-normal coordinates first. Pass the fitted proposal to
 the sampler before [device transfer](@ref devices-guide).
 

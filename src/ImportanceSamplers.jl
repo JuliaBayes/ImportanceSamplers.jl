@@ -92,6 +92,7 @@ export AbstractImportanceSampler,
     current_rng,
     control_variate_mean,
     fit_control_variate,
+    fit_cross_entropy,
     fit_design_point,
     fit_masses,
     fit_proposal,
@@ -170,6 +171,7 @@ include("fitted_proposal.jl")
 include("fit_masses.jl")
 include("fitted_transport.jl")
 include("design_point.jl")
+include("cross_entropy.jl")
 include("batched_gradients.jl")
 include("retained_coordinates.jl")
 include("control_variates.jl")

@@ -5,6 +5,7 @@
 ### Added
 
 - Fit Gaussian proposals or proposal banks near a failure boundary with `fit_design_point`.
+- Use `fit_cross_entropy` to fit a Gaussian mean shift for rare events without gradients.
 - Fit a Student-t proposal to pilot draws with `fit_proposal`, optionally for a specific expectation.
 - Fit random-mixture probabilities for an existing proposal bank with `fit_masses`.
 - Estimate the Monte Carlo standard error of a weighted expectation with `importance_mcse`.
