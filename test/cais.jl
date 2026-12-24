@@ -135,6 +135,15 @@ end
     @test learned.scale.factor * learned.scale.factor' ≈
           expected_covariance atol=8f-4
     @test result.diagnostics.tempering_powers[1, 1] < 1
+
+    # Rank zero retains the same raw mean and tempered marginal variances.
+    q = LowRankGaussian(initial_mean, ones(T, 2), zeros(T, 2, 0))
+    diagonal = prepare_sampler(CAISPrefilledNormals([vec(samples)], 1), logtarget,
+        CAIS(ProposalBank([q]); rounds=1, round_size=4, covariance_ess_threshold=3))
+    importance_sample!(diagonal)
+    fitted = only(current_proposal(diagonal).proposals)
+    @test fitted.location ≈ raw_mean atol=5f-5
+    @test fitted.scales.^2 ≈ LinearAlgebra.diag(expected_covariance) atol=8f-4
 end
 
 @testset "CAIS mixed-precision target scale invariance" begin
@@ -488,4 +497,19 @@ end
     else
         @test_skip "requires multiple default-pool threads"
     end
+end
+
+@testset "CAIS projects the local second moment at the old centre" begin
+    q = LowRankGaussian(zeros(3), ones(3), [1.0; 0; 0;;])
+    draws = [v for a in (-1, 1) for b in (-1, 1) for v in (2.0, 1.0+a, 1.0+a+b, 1.0)]
+    logtarget(x) = -x[1]^2/4 - (x[2]^2 + x[3]^2)/2
+    sampler = prepare_sampler(CAISPrefilledNormals([repeat(draws, 2)], 1), logtarget,
+        CAIS(ProposalBank([q]); rounds=1, round_size=8))
+    result = importance_sample!(sampler)
+    fit = only(current_proposal(sampler).proposals)
+    @test result.logweights ≈ fill((3log(2pi) + log(2))/2, 8)
+    @test fit.location ≈ [3, 1, 1]
+    # Pivoting on coordinate 1 retains the variances, but reduces C₂₃ from 2 to 1.
+    @test LinearAlgebra.Diagonal(abs2.(fit.scales)) + fit.U * fit.U' ≈
+          [9 3 3; 3 2 1; 3 1 3] rtol=2e-8
 end

@@ -70,6 +70,7 @@ end
             (DiagonalGaussian, T(1), T[1.5, 0.8, 1.2]),
             (FactorGaussian, T(1), factor),
             ((m, s)->FactorStudentT(T(6), m, s), T(1.5), factor),
+            ((m, s)->LowRankStudentT(T(6), m, s[:, 1], s[:, 2:end]), T(1.5), factor),
             (IndependentLaplace, T(2), T[1.5, 0.8, 1.2]),
         )
         for (constructor, multiplier, storage) in cases

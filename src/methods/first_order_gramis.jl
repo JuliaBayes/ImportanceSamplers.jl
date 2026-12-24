@@ -16,8 +16,9 @@ blending, and regularization use actual covariance, then fitted factors convert
 to Student-t scale. Each bank uses one radial family. Spherical,
 diagonal, and factor forms may be mixed when they share one positive
 dimension and one `Float32` or `Float64` scalar type. Initial means must be
-distinct. Preparation canonicalizes every proposal to a dense lower-factor
-representation while preserving configured masses and stable proposal IDs.
+distinct. These proposals use dense factors. A bank of [`LowRankGaussian`](@ref)
+or [`LowRankStudentT`](@ref) retains the configured rank of each component.
+Both representations preserve proposal masses and IDs.
 
 `round_size` is the total sample count in each round and may be one positive
 integer or a positive integer vector with one entry per round. Balanced
@@ -196,7 +197,7 @@ function _validate_first_order_gramis_bank(bank::ProposalBank)
             DimensionMismatch("FirstOrderGRAMIS proposals must share one dimension"),
         )
     end
-    _validate_radial_bank_family(bank.proposals)
+    _validate_covariance_bank(bank.proposals)
     return nothing
 end
 
@@ -217,10 +218,11 @@ function _validate_first_order_gramis_distinct_means(bank::ProposalBank)
 end
 
 function _validate_first_order_gramis_proposal(proposal)
-    proposal isa _NativeRadialProposal && _is_packable_native_radial(proposal) || throw(
+    proposal isa _LowRankProposal ||
+        proposal isa _NativeRadialProposal && _is_packable_native_radial(proposal) || throw(
         ArgumentError(
             "FirstOrderGRAMIS requires native Float32 or Float64 spherical, " *
-            "diagonal, or factor Gaussian or Student-t proposals",
+            "diagonal, factor, or low-rank Gaussian or Student-t proposals",
         ),
     )
     _validate_moment_family(proposal.family)
@@ -241,7 +243,7 @@ _first_order_gramis_same_location(left::AbstractVector, right::_NativeGaussianFl
 _first_order_gramis_same_location(left::AbstractVector, right::AbstractVector) =
     left == right
 
-struct _FirstOrderGRAMISWorkspace{S,L,I,N,Q,O,C,G,A,P,R,F,J,E,W,B}
+struct _FirstOrderGRAMISWorkspace{S,L,I,N,Q,O,C,H,G,A,P,R,F,J,E,W,B}
     samples::S
     round_logweights::L
     local_logweights::L
@@ -253,7 +255,7 @@ struct _FirstOrderGRAMISWorkspace{S,L,I,N,Q,O,C,G,A,P,R,F,J,E,W,B}
     local_starts::O
     covariance_centres::S
     covariances::C
-    pooled_covariance::S
+    pooled_covariance::H
     whitened_means::G
     gradients::G
     frozen_values::P
@@ -476,11 +478,17 @@ function _resolve_first_order_gramis_thresholds(
     return thresholds
 end
 
-function _allocate_first_order_gramis_workspace(bank, plan, ::Type{L}) where {L}
+function _gramis_pool(bank, active)
+    d = size(bank.locations, 1)
+    return similar(bank.locations, d, d), similar(bank.locations)
+end
+
+function _allocate_first_order_gramis_workspace(bank, source, plan, ::Type{L}, active) where {L}
     T = eltype(bank.locations)
     dimension, proposal_count = size(bank.locations)
     capacity = maximum(plan.schedule)
     prototype = bank.locations
+    pool, whitened = _gramis_pool(bank, active)
     return _FirstOrderGRAMISWorkspace(
         similar(prototype, T, dimension, capacity),
         similar(prototype, L, capacity),
@@ -492,9 +500,9 @@ function _allocate_first_order_gramis_workspace(bank, plan, ::Type{L}) where {L}
         _allocate_mis_solve_scratch(prototype, bank, capacity),
         _population_group_starts(plan.counts),
         similar(prototype, T, dimension, proposal_count),
-        similar(prototype, T, dimension, dimension, proposal_count),
-        similar(prototype, T, dimension, dimension),
-        similar(prototype, T, dimension, proposal_count),
+        _population_covariance_storage(bank, source, plan),
+        pool,
+        whitened,
         similar(prototype, T, dimension, proposal_count),
         similar(prototype, T, proposal_count),
         similar(prototype, T, proposal_count),
@@ -513,7 +521,7 @@ end
 
 function _prepare_first_order_gramis_state(
     algorithm::FirstOrderGRAMIS,
-    committed::_PackedFactorBank,
+    committed::Union{_PackedFactorBank,_PackedLowRankBank},
     ::Type{L},
     serial_gradient,
     threaded_gradient,
@@ -586,8 +594,9 @@ function _prepare_first_order_gramis_state(
             "max_backtracking_trials requests a final step that underflows to zero in $T",
         ),
     )
-    workspace = _allocate_first_order_gramis_workspace(committed, plan, L)
     active_repulsion_rounds = findall(!iszero, repulsion_strength)
+    workspace = _allocate_first_order_gramis_workspace(
+        committed, algorithm.bank, plan, L, !isempty(active_repulsion_rounds))
     return _PreparedFirstOrderGRAMIS(
         committed,
         run,
@@ -694,12 +703,13 @@ function _allocate_random_buffers(
 )
     prototype = method_state.committed.locations
     T = eltype(prototype)
-    dimension = size(prototype, 1)
+    pool = _pool_matrix(method_state.workspace.pooled_covariance)
+    trials = Base.checked_mul(size(prototype, 2), method_state.max_backtracking_trials)
     capacity = maximum(method_state.plan.schedule)
     uniform = similar(prototype, T, 0)
-    normal = similar(prototype, T, dimension * capacity)
+    normal = similar(prototype, T, _mis_draw_stride(method_state.committed) * capacity)
     failure_scratch = _allocate_native_failure_scratch(
-        normal, capacity; capacity=max(sample_budget, dimension * dimension),
+        normal, capacity; capacity=max(sample_budget, length(pool), trials),
     )
     return _RandomBuffers(uniform, normal, failure_scratch,
         _allocate_radial_buffers(prototype, method_state.committed.family, capacity), nothing)
@@ -1015,7 +1025,7 @@ function _preflight_accelerator_method(
             view(workspace.samples, :, 1:1),
             preflight_output,
             random_buffers.failure_scratch.record.storage,
-            view(random_buffers.normal, 1:size(bank.locations, 1)),
+            view(random_buffers.normal, 1:_mis_draw_stride(bank)),
             target_argument,
             bank,
             view(method_state.plan.assignments, 1:1, 1),
@@ -1042,10 +1052,12 @@ function _preflight_accelerator_method(
         backend,
         _POPULATION_REDUCTION_WORKGROUP_SIZE,
     )
-    covariance_arguments = _first_order_gramis_covariance_kernel_arguments(
-        method_state,
-        1,
-    )
+    if bank isa _PackedLowRankBank
+        _preflight_first_order_gramis_cooperative_kernel!(method_state)
+        return _execute_first_order_gramis_live_preflight!(
+            device, method_state, bound_target, random_buffers)
+    end
+    covariance_arguments = _first_order_gramis_covariance_kernel_arguments(method_state, 1)
     _preflight_first_order_gramis_kernel_arguments(
         device,
         cooperative_kernel,
@@ -1120,18 +1132,15 @@ end
     current_proposal(sampler)
     current_proposal(destination, sampler)
 
-Return an independent `ProposalBank` of dense [`FactorGaussian`](@ref) or
-[`FactorStudentT`](@ref)
-snapshots from the population committed by a prepared [`FirstOrderGRAMIS`](@ref)
-sampler. Configured masses and stable proposal IDs are preserved. The returned
-locations, factors, log normalizers, proposal vector, and masses do not alias
-the sampler's committed or scratch arrays.
+Return an independent [`ProposalBank`](@ref) from the last successful
+[`FirstOrderGRAMIS`](@ref) call, or the initial bank before sampling.
+Low-rank proposals retain their ranks. Other proposals return as
+[`FactorGaussian`](@ref) or [`FactorStudentT`](@ref). Masses and IDs are preserved.
 
 The one-argument form is CPU-only and never hides a device transfer. For an
 accelerator-prepared sampler, pass an explicit preserving CPU destination such
 as `MLDataDevices.cpu_device()`. Scalar-converting and non-CPU destinations are
-rejected. Only committed locations, factors, log normalizers, and stable IDs
-are copied from accelerator state.
+rejected. The snapshot excludes the sampling workspace.
 """
 function current_proposal(
     sampler::_PreparedImportanceSampler{R,B,T,A,M,D},
@@ -1152,6 +1161,7 @@ function current_proposal(
 ) where {R,B,T,A<:FirstOrderGRAMIS,M<:_PreparedFirstOrderGRAMIS,D}
     _preserving_cpu_destination(destination)
     committed = sampler.method_state.committed
+    committed isa _PackedLowRankBank && return _low_rank_snapshot(sampler, committed)
     if sampler.device isa MLDataDevices.AbstractCPUDevice
         return _factor_population_snapshot(
             committed.locations,

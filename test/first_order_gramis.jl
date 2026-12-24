@@ -3,6 +3,7 @@ using ImportanceSamplers
 import ADTypes
 import DifferentiationInterface
 import LinearAlgebra
+import Statistics
 import MLDataDevices
 
 include("support/first_order_gramis.jl")
@@ -940,4 +941,54 @@ end
           [proposal.location for proposal in expected.proposals]
     @test [proposal.scale.factor for proposal in recovered.proposals] ==
           [proposal.scale.factor for proposal in expected.proposals]
+end
+
+@testset "Low-rank GRAMIS uses covariance for moves and scale for densities" begin
+    qs = [LowRankStudentT(5.0, [-0.5, 0.1], [0.8, 1.0], [0.3; 0.4;;]),
+          LowRankStudentT(8.0, [0.8, -0.3], [1.2, 0.9], [0.2; -0.5;;])]
+    target(x) = -sum(abs2, x)/4
+    grad!(g, x) = (g .= -x ./ 2; nothing)
+    algorithm = FirstOrderGRAMIS(ProposalBank(qs); rounds=1, round_size=129,
+        repulsion_strength=0.1, covariance_rate=0.5, covariance_regularization=0.05,
+        covariance_ess_threshold=3)
+    sampler = prepare_sampler(Philox4x32(42), LogTarget(target; grad=grad!), algorithm)
+    s = importance_sample!(sampler)
+    fit = current_proposal(sampler).proposals
+    S = [LinearAlgebra.Diagonal(q.scales.^2) + q.U*q.U' for q in qs]
+    C = [S[j] * (q.family.dof / (q.family.dof - 2)) for (j, q) in pairs(qs)]
+    function density(x, j)
+        ν = qs[j].family.dof
+        z = x - qs[j].location
+        return (1 + LinearAlgebra.dot(z, S[j] \ z)/ν)^(-(ν+2)/2) /
+               (2pi * sqrt(LinearAlgebra.det(S[j])))
+    end
+    for (j, q) in pairs(qs)
+        δ = q.location - qs[3-j].location
+        distance2 = LinearAlgebra.dot(δ, ((C[1]+C[2])/2) \ δ)
+        @test fit[j].location ≈ q.location - C[j]*q.location/2 + 0.1δ/(1+distance2)
+        X = s.samples[:, s.provenance.proposal_id .== j]
+        weights = [exp(target(x)) / density(x, j) for x in eachcol(X)]
+        Z = X .- q.location
+        empirical = Z * LinearAlgebra.Diagonal(weights ./ sum(weights)) * Z'
+        @test Statistics.cov(fit[j]) ≈ (C[j] + empirical)/2 +
+              0.025 * LinearAlgebra.tr(C[j]) * LinearAlgebra.I
+    end
+    mixture(x) = (65 * density(x, 1) + 64 * density(x, 2)) / 129
+    @test s.logweights ≈ [target(x) - log(mixture(x)) for x in eachcol(s.samples)]
+end
+
+@testset "Low-rank GRAMIS with repeated dominant loadings and zero local mass" begin
+    a = 2f0^27 / sqrt(0.5f0)
+    U = Float32[a; 0; 0;;]
+    qs = [LowRankGaussian(Float32[y, 0, 0], ones(Float32, 3), U) for y in (-a, a)]
+    target(x) = iszero(x[3]) ? 0f0 : -Inf32
+    grad!(g, x) = (fill!(g, 0.0); nothing)
+    sampler = prepare_sampler(Philox4x32(5), LogTarget(target; grad=grad!),
+        FirstOrderGRAMIS(ProposalBank(qs); rounds=1, round_size=20, repulsion_strength=0.1))
+    result = importance_sample!(sampler)
+    @test result.diagnostics.fallbacks.all_zero_local_weights == 2
+    for (q, fit) in zip(qs, current_proposal(sampler).proposals)
+        @test fit.location ≈ (1f0 + 0.2f0 / sqrt(5f0)^3) .* q.location
+        @test fit.U == U && fit.scales == q.scales
+    end
 end

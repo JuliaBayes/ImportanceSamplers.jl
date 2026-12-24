@@ -80,3 +80,63 @@ import DensityInterface, LinearAlgebra, Statistics
     @test DensityInterface.logdensityof(tail, xlarge) ≈
         Float32(-log(2π) - 2log(1e-20) - 1.5log1p(2e100))
 end
+
+import MLDataDevices
+
+@testset "Low-rank mixtures use the marginal density across ranks" begin
+    q(r) = LowRankStudentT(4.0 + r, fill(Float64(r), 3), ones(3), fill(0.2, 3, r))
+    bank = ProposalBank([q(0), q(2)], [0.3, 0.7])
+    method = ImportanceSampling(bank; nsamples=64, mis_scheme=RandomMixture())
+    result = importance_sample(Philox4x32(5), x -> 0.0, method)
+    density(x) = sum(m * exp(DensityInterface.logdensityof(p, x))
+                     for (m, p) in zip(bank.masses, bank.proposals))
+    @test result.logweights ≈ [-log(density(x)) for x in eachcol(result.samples)]
+end
+
+# A rank-one update in two dimensions recovers the dense covariance plus the ridge.
+function check_low_rank_rounds(A, T, move)
+    q = LowRankStudentT(T(5), T[1, 2], ones(T, 2), reshape(T[0.4, -0.5], 2, 1))
+    target(x) = -sum(abs2, x) / 2
+    method = A(q; rounds=2, round_size=[37, 29])
+    sampler = move(prepare_sampler(Philox4x32(5), target, method))
+    result = importance_sample!(sampler)
+    samples = Array(result.samples)
+    density(p, x) = exp(DensityInterface.logdensityof(p, x))
+    function moments(x, weights, previous)
+        if A === NPMC
+            weights = min.(weights, sort(weights; rev=true)[isqrt(length(weights))])
+        end
+        w = weights / sum(weights)
+        μ = x * w
+        z = x .- μ
+        ridge = sqrt(eps(T)) * LinearAlgebra.tr(previous) / 2
+        return μ, (z .* w') * z' + ridge * LinearAlgebra.I
+    end
+    xs = eachcol(samples)
+    first_weights = [exp(target(x)) / density(q, x) for x in xs[1:37]]
+    μ, C = moments(samples[:, 1:37], first_weights, Statistics.cov(q))
+    next = FactorStudentT(T(5), μ, Matrix(LinearAlgebra.cholesky(LinearAlgebra.Symmetric(C * T(0.6))).L))
+    reference = map(eachindex(xs)) do i
+        p, r = density(q, xs[i]), density(next, xs[i])
+        denominator = A === AMIS ? (37p + 29r) / 66 : (i <= 37 ? p : r)
+        target(xs[i]) - log(denominator)
+    end
+    @test Array(result.logweights) ≈ reference
+    indices = A === AMIS ? (1:66) : (38:66)
+    μ, C = moments(samples[:, indices], exp.(reference[indices]), C)
+    fit = current_proposal(MLDataDevices.cpu_device(), sampler)
+    @test Statistics.mean(fit) ≈ μ
+    @test Statistics.cov(fit) ≈ C
+end
+
+@testset "Low-rank moment adaptation" begin
+    for A in (AMIS, NPMC)
+        check_low_rank_rounds(A, Float64, identity)
+    end
+    # Finite mean variance despite overflow of the unscaled Float32 trace.
+    σ = fill(1.5f19, 2)
+    q = LowRankGaussian(zeros(Float32, 2), σ, zeros(Float32, 2, 0))
+    p = prepare_sampler(Philox4x32(5), x -> 0f0, AMIS(q; rounds=1, round_size=1))
+    importance_sample!(p)
+    @test Statistics.std(current_proposal(p)) ≈ sqrt(sqrt(eps(Float32))) * σ
+end

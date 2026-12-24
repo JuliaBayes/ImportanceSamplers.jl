@@ -136,7 +136,7 @@ _population_snapshot_location(locations, slot, bank::_PackedDiagonalBank) =
 _population_snapshot_location(locations, slot, ::_ScalarGaussianLayout) =
     locations[1, slot]
 
-_population_snapshot_location(locations, slot, ::Union{_VectorGaussianLayout,_PackedFactorBank}) =
+_population_snapshot_location(locations, slot, ::Union{_VectorGaussianLayout,_PackedFactorBank,_PackedLowRankBank}) =
     copy(view(locations, :, slot))
 
 struct _DeterministicAllocationPlan{S,C,A,L,O}

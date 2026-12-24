@@ -504,7 +504,7 @@ end
         peer_slot == proposal_slot && continue
         exact_collision = true
         softened_norm = abs(softening)
-        for row in axes(means, 1)
+        for row in axes(whitened_means, 1)
             whitened_difference = @inbounds(
                 whitened_means[row, proposal_slot] -
                 whitened_means[row, peer_slot]
@@ -705,8 +705,8 @@ function _repulsion!(
         return nothing
     end
 
-    _pooled_covariance!(pooled_covariance, factors, execution, family)
-    _factor_pooled_covariance!(pooled_covariance)
+    _gramis_pool!(pooled_covariance, factors, execution, family)
+    _factor_gramis_pool!(nothing, pooled_covariance)
     _whiten_means!(whitened_means, pooled_covariance, means)
     _repulsion_force!(
         repulsion,
@@ -768,7 +768,7 @@ function _repulsion!(
 )
     _launch_gramis_pool!(backend_execution, pooled_covariance, factors, execution, family, device, failure_record)
     device === nothing || _throw_first_order_gramis_device_repulsion_failure(
-        device, failure_record, pooled_covariance, transfers)
+        device, failure_record, _pool_matrix(pooled_covariance), transfers)
     _factor_gramis_pool!(backend_execution, pooled_covariance)
     _launch_gramis_force!(backend_execution, repulsion, collision_counts, pooled_covariance,
         whitened_means, means, strength, round, softening, execution, device, failure_record, failure_values)
@@ -777,13 +777,18 @@ function _repulsion!(
         device, failure_record, failure_values, transfers)
 end
 
-_factor_gramis_pool!(::Nothing, pooled_covariance) = _factor_pooled_covariance!(pooled_covariance)
+_factor_gramis_pool!(::Nothing, pool) = _factor_pooled_covariance!(pool)
 
-function _launch_gramis_pool!(::Nothing, pooled_covariance, factors, execution, family, device, failure_record)
-    _pooled_covariance!(pooled_covariance, factors, execution, family)
+_pool_matrix(pool) = pool
+_gramis_pool!(pool, factors, execution, family) = _pooled_covariance!(pool, factors, execution, family)
+
+function _launch_gramis_pool!(::Nothing, pool, factors, execution, family, device, failure_record)
+    _gramis_pool!(pool, factors, execution, family)
+    pooled_covariance = _pool_matrix(pool)
     backend = KernelAbstractions.get_backend(pooled_covariance)
     if device !== nothing
         fill!(failure_record.storage, zero(eltype(failure_record.storage)))
+        isempty(pooled_covariance) && return nothing
         pooled_validation = _validate_pooled_covariance_kernel!(backend)
         pooled_validation(
             failure_record.storage,
@@ -814,7 +819,7 @@ function _launch_gramis_force!(::Nothing, repulsion, collision_counts, pooled_co
         execution,
     )
     device === nothing && return nothing
-    backend = KernelAbstractions.get_backend(pooled_covariance)
+    backend = KernelAbstractions.get_backend(repulsion)
     fill!(failure_record.storage, zero(eltype(failure_record.storage)))
     force_validation = _validate_repulsion_kernel!(backend)
     proposal_count = size(repulsion, 2)
@@ -1222,7 +1227,7 @@ function _launch_gramis_precondition!(::Nothing, method_state, execution, device
     _precondition_gradients!(
         workspace.moves,
         workspace.gradients,
-        method_state.run.factors,
+        _gramis_scale(method_state.run),
         execution,
         method_state.run.family,
     )
@@ -2010,6 +2015,10 @@ function _launch_gramis_covariance!(::Nothing, method_state, round, info, execut
     )
     _scale_population_factors!(method_state.candidate.factors,
         method_state.candidate.family, workspace.factor_status, execution)
+    return _record_gramis_factor_status!(info, execution, failure_record)
+end
+
+function _record_gramis_factor_status!(info, execution, failure_record)
     fill!(failure_record.storage, zero(eltype(failure_record.storage)))
     backend = KernelAbstractions.get_backend(info)
     kernel = _record_first_order_gramis_factor_failures!(backend)
@@ -2159,13 +2168,7 @@ macro _capture_first_order_gramis_round(
     end
 end
 
-function _copy_first_order_gramis_population!(destination, source)
-    copyto!(destination.locations, source.locations)
-    copyto!(destination.factors, source.factors)
-    copyto!(destination.lognormalizers, source.lognormalizers)
-    _copy_exponent_bounds!(destination.exponent_bounds, source.exponent_bounds)
-    return nothing
-end
+_copy_first_order_gramis_population!(destination, source) = _copy_cais_bank!(destination, source)
 
 function _first_order_gramis_round_views(method_state, round)
     workspace = method_state.workspace
@@ -2605,7 +2608,7 @@ end
 
 function _fill_gramis_random_buffers!(rng, buffers, state, round; threaded = false)
     views = _first_order_gramis_round_views(state, round)
-    normal = view(buffers.normal, 1:(size(state.run.locations, 1) * views.round_size))
+    normal = view(buffers.normal, 1:(_mis_draw_stride(state.run) * views.round_size))
     rng = _rand_normal!(rng, normal; threaded)
     return _fill_radial_buffers!(rng, buffers.radial; threaded)
 end
@@ -2620,7 +2623,7 @@ function _launch_buffered_gramis_round!(
     factor_execution
 )
     views = _first_order_gramis_round_views(state, round)
-    normal = view(buffers.normal, 1:(size(state.run.locations, 1) * views.round_size))
+    normal = view(buffers.normal, 1:(_mis_draw_stride(state.run) * views.round_size))
     _prepare_mis_normals!(normal, buffers.radial, state.run,
         views.assignments, buffers.failure_scratch.record.storage, execution)
     # Explicit batches use the shared MIS draw/value/weight phases, including
@@ -2862,7 +2865,7 @@ function _importance_sample_cpu!(
                         workspace.pooled_covariance,
                         workspace.whitened_means,
                         method_state.run.locations,
-                        method_state.run.factors,
+                        _gramis_scale(method_state.run),
                         method_state.repulsion_strength,
                         round,
                         method_state.repulsion_softening,
@@ -2941,7 +2944,18 @@ function _importance_sample_cpu!(
             round,
             :covariance,
             round - 1,
-            begin
+            if method_state.run isa _PackedLowRankBank
+                info = workspace.factor_info
+                if accelerator_device === nothing
+                    _throw_first_order_gramis_covariance_failure(sampler.device, info, transfers, execution)
+                else
+                    record = buffers.failure_scratch.record
+                    _record_gramis_factor_status!(info, execution, record)
+                    failure = _first_order_gramis_failure_snapshot!(transfers, record)
+                    _throw_first_order_gramis_covariance_failure(
+                        sampler.device, info, failure, transfers, execution)
+                end
+            else
                 _copy_prepared_gramis_lognormalizers!(sampler.backend_execution, method_state)
                 covariance_arguments = (
                     sampler.device,

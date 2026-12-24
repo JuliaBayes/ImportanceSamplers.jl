@@ -99,11 +99,14 @@ function _allocate_packed_static_mis_random_buffers(
     bank::_PackedStaticBank,
     nsamples,
 )
-    uniform = similar(prototype, eltype(bank.cdf), nsamples)
+    # Keep the generic CPU assignment resolution for small component masses.
+    structured = bank isa Union{_PackedLowRankBank,_PackedConditionalBank}
+    wide = structured && KernelAbstractions.supports_float64(KernelAbstractions.get_backend(prototype))
+    uniform = similar(prototype, wide ? Float64 : eltype(bank.cdf), nsamples)
     normal = similar(
         prototype,
         eltype(_static_bank_parameters(bank)),
-        size(_static_bank_parameters(bank), 1) * nsamples,
+        _mis_draw_stride(bank) * nsamples,
     )
     assignments = similar(prototype, Int, nsamples)
     solve_scratch = _allocate_mis_solve_scratch(prototype, bank, nsamples)
@@ -143,7 +146,7 @@ end
 
 function _allocate_packed_static_mis_samples(
     prototype,
-    bank::_PackedFactorBank,
+    bank::Union{_PackedFactorBank,_PackedLowRankBank},
     nsamples)
     return similar(
         prototype,
@@ -275,7 +278,7 @@ function _launch_packed_static_mis!(
         samples,
         _MISRoundOutput(logweights, proposal_ids, nothing),
         buffers.failure_scratch.record.storage,
-        buffers.normal,
+        _mis_draw_buffers(buffers.normal, buffers.radial),
         target,
         method_state.bank,
         buffers.assignments,

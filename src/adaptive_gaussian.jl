@@ -252,17 +252,16 @@ function _prepare_method_state(algorithm::_MomentAdaptiveSampler, prepared_targe
     return _prepare_moment_state(algorithm, log_type)
 end
 
-function _allocate_random_buffers(
-    ::MLDataDevices.AbstractDevice,
-    ::_NativeRadialProposal,
-    method_state::_PreparedMomentSampler,
-    sample_budget,
-)
+function _allocate_random_buffers(::MLDataDevices.AbstractDevice, ::_NativeRadialProposal,
+                                  method_state::_PreparedMomentSampler, sample_budget)
+    return _moment_radial_buffers(method_state, sample_budget)
+end
+
+function _moment_radial_buffers(method_state, sample_budget)
     prototype = method_state.workspace.samples
-    T = eltype(method_state.history.means)
+    T = eltype(prototype)
     maximum_round_size = maximum(method_state.schedule)
-    dimension = method_state.history isa _ScalarProposalHistory ?
-                1 : size(method_state.history.means, 1)
+    dimension = _mis_draw_stride(method_state.history)
     uniform = similar(prototype, T, 0)
     normal = similar(prototype, T, dimension * maximum_round_size)
     failure_scratch = _allocate_native_failure_scratch(

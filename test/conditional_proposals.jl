@@ -63,3 +63,16 @@ end
     end
     @test abs(both / length(result) - 0.25) < 6sqrt(0.25 * 0.75 / length(result))
 end
+
+@testset "Conditional MIS evaluates every joint density at the same globals" begin
+    parameters(x, j) = (x[1] + j * x[2], 1 + abs(x[1]))
+    q(a) = ConditionalProposal(FactorStudentT(4 + a, [a, -a], [1.0 0.0; 0.5 2.0]),
+                               2, parameters; dof=3 + a)
+    bank = ProposalBank([q(-1.0), q(1.0)], [0.25, 0.75])
+    method = ImportanceSampling(bank; nsamples=64)
+    run = prepare_sampler(Philox4x32(5), z -> 0.0, method)
+    @test_throws ArgumentError MLDataDevices.cpu_device(Float32)(run)
+    result = importance_sample!(run)
+    density(z) = sum(m * exp(logdensityof(p, z)) for (m, p) in zip(bank.masses, bank.proposals))
+    @test result.logweights ≈ [-log(density(z)) for z in eachcol(result.samples)]
+end

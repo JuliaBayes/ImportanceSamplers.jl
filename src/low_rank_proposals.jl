@@ -16,7 +16,8 @@ Gaussian with covariance `Diagonal(scales .^ 2) + U * U'`. Each column of
 `U` loads one independent standard normal shared across coordinates.
 Use finite, matching `Float32` or `Float64` vectors and matrix, with positive
 scales. Inputs are copied. Construction fails when a diagonal rotation
-underflows. Supports fixed [`ImportanceSampling`](@ref).
+underflows. Use fixed IS or static MIS, [`AMIS`](@ref) or [`NPMC`](@ref) with
+fixed rank, or [population methods](@ref proposal-method-support).
 """
 LowRankGaussian(location, scales, U) =
     _low_rank_proposal(GaussianFamily(), location, scales, U)
@@ -85,24 +86,42 @@ end
 function _low_rank_cholesky(scales, U)
     T = eltype(U)
     r = size(U, 2)
-    C = Matrix{T}(LinearAlgebra.I, r, r)
-    diagonal = copy(scales)
-    gains = zeros(T, size(U))
+    C = Matrix{T}(undef, r, r)
+    diagonal, gains = similar(scales), similar(U)
+    _low_rank_cholesky!(diagonal, gains, C, scales, U) ||
+        throw(ArgumentError("nonfinite or unrepresentable low-rank rotation"))
+    return diagonal, gains
+end
+
+function _low_rank_cholesky!(diagonal, gains, C, scales, U)
+    T = eltype(U)
+    for j in axes(C, 2), k in axes(C, 1)
+        C[k, j] = T(j == k)
+    end
+    for i in eachindex(scales)
+        diagonal[i] = scales[i]
+        for j in axes(U, 2)
+            gains[i, j] = zero(T)
+        end
+    end
     for i in axes(U, 1), j in axes(U, 2)
         a = diagonal[i]
-        b = LinearAlgebra.dot(view(U, i, :), view(C, :, j))
+        b = zero(T)
+        for k in axes(C, 1)
+            b += U[i, k] * C[k, j]
+        end
         h = hypot(a, b)
-        isfinite(h) || throw(ArgumentError("low-rank factorization overflow"))
+        isfinite(h) || return false
         diagonal[i] = h
         c, s = a / h, b / h
-        iszero(c) && throw(ArgumentError("low-rank rotation underflow at row $i"))
+        iszero(c) && return false
         for k in axes(C, 1)
             g, v = gains[i, k], C[k, j]
             gains[i, k] = c * g + s * v
             C[k, j] = c * v - s * g
         end
     end
-    return diagonal, gains
+    return true
 end
 
 _proposal_dimension(q::_LowRankProposal) = length(q.location)

@@ -23,7 +23,9 @@ samples = importance_sample!(prepared)
 ```
 
 The reference mean is `[1, -1]`.
-Vector proposals learn a full covariance.
+Vector proposals learn a full covariance unless the bank uses
+[low-rank proposals](@ref low-rank-correlations). These fit a diagonal
+and a fixed number of shared factors per proposal.
 
 Use equal positive bank masses and a divisible round size.
 Every proposal needs at least `d + 2` samples per round in dimension `d`.

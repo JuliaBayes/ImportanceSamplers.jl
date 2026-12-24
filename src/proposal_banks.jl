@@ -27,7 +27,10 @@ must share a sample dimension. Generic CPU execution additionally requires one
 concrete proposal element type. Homogeneous native Gaussian, Student-t,
 [`BoxUniform`](@ref), [`IndependentGamma`](@ref), and [`IndependentLaplace`](@ref)
 banks with one scalar/vector layout and floating type may be
-packed during preparation. Loading Distributions.jl converts supported entries
+packed during preparation. [`LowRankGaussian`](@ref) and [`LowRankStudentT`](@ref)
+banks may mix ranks within one family. [`ConditionalProposal`](@ref) banks
+require a common global layout, local count, and callback type for packing.
+Loading Distributions.jl converts supported entries
 to their native forms during construction.
 
 `ProposalBank` deliberately implements neither `rand` nor
@@ -180,11 +183,37 @@ struct _PackedIndependentBank{F,P,N,M,C,I,L}
     layout::L
 end
 
-const _PackedStaticBank = Union{_PackedDiagonalBank,_PackedFactorBank,_PackedIndependentBank}
+struct _PackedLowRankBank{M,A,V,F,L,C,I}
+    locations::M
+    scales::M
+    U::A
+    basis::A
+    diagonal::M
+    gains::A
+    lognormalizers::V
+    family::F
+    logmasses::L
+    cdf::C
+    proposal_ids::I
+end
+
+struct _PackedConditionalBank{B,P,N}
+    globals::B
+    parameters::P
+    noise::N
+    n::Int
+    normals::Int
+    uniforms::Int
+end
+
+const _PackedStaticBank = Union{_PackedDiagonalBank,_PackedFactorBank,_PackedIndependentBank,
+    _PackedLowRankBank,_PackedConditionalBank}
+Adapt.@adapt_structure _PackedConditionalBank
+Adapt.@adapt_structure _PackedLowRankBank
 Adapt.@adapt_structure _PackedIndependentBank
 
 _exponent_bounds(bank::_PackedFactorBank) = bank.exponent_bounds
-_exponent_bounds(bank::_PackedDiagonalBank) = nothing
+_exponent_bounds(bank::Union{_PackedDiagonalBank,_PackedLowRankBank}) = nothing
 
 Adapt.@adapt_structure _PackedStudentTFamily
 
@@ -199,14 +228,14 @@ function _validate_radial_bank_family(proposals)
 end
 
 # Packing callers validate the bank's family before extracting its parameters.
-_packed_family(proposals) = _packed_family(first(proposals), proposals)
-_packed_family(::_GaussianProposal, proposals) = GaussianFamily()
-function _packed_family(::_StudentTProposal, proposals)
+_packed_family(proposals) = _packed_family(first(proposals).family, proposals)
+_packed_family(::GaussianFamily, proposals) = GaussianFamily()
+function _packed_family(::StudentTFamily, proposals)
     dofs = [proposal.family.dof for proposal in proposals]
     logconstants = [proposal.family.logconstant for proposal in proposals]
     return _PackedStudentTFamily(dofs, logconstants,
-        maximum(_native_normal_stride(p) - _gaussian_dimension(p.location) for p in proposals),
-        maximum(_native_uniform_stride, proposals))
+        maximum(p -> _radial_normal_stride(p.family), proposals),
+        maximum(p -> _radial_uniform_stride(p.family), proposals))
 end
 
 @inline _radial_family_at(family::AbstractRadialProposalFamily, slot) = family

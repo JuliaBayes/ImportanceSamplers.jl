@@ -208,7 +208,7 @@ function _prepare_mis_normals!(normals, radial::NamedTuple, bank, assignments,
     kernel = _scale_mis_normals_kernel!(backend)
     kernel(normals, radial.normal, isempty(radial.uniform) ? nothing : radial.uniform,
         bank.family, assignments,
-        failures, _mis_dimension(bank); ndrange=length(assignments),
+        failures, _mis_draw_stride(bank); ndrange=length(assignments),
         workgroupsize=_native_workgroupsize(execution, length(assignments)))
     KernelAbstractions.synchronize(backend)
     return nothing
