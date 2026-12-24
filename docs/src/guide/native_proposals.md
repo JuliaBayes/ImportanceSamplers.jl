@@ -160,6 +160,26 @@ draws. [`importance_mcse`](@ref) estimates the error conditional on the fitted
 proposal, not the uncertainty in the fit. For device pilots, only scalar
 summaries and fitted moments return to CPU. Transfer the prepared sampler as usual.
 
+## Conditional proposals
+
+Use [`ConditionalProposal`](@ref) when local effects depend on global parameters.
+Here one global log scale controls the spread of two local effects:
+
+```@example proposals
+globals = SphericalGaussian([0.0], 1.0)
+parameters(x, j) = (0.0, exp(x[1]))
+conditional = ConditionalProposal(globals, 2, parameters)
+joint(z) = -z[1]^2 / 2 - 2z[1] - (z[2]^2 + z[3]^2) * exp(-2z[1]) / 2
+draws = importance_sample(Threefry4x32(71), joint, ImportanceSampling(conditional; nsamples=256))
+extrema(draws.logweights)
+```
+
+The target omits only the Gaussian constants, so the log weights agree up to
+roundoff. The callback receives the global vector and a one-based local index.
+Pass `dof=8.0` for independent Student-t residuals instead. Fit any coefficients
+separately and hold them fixed for sampling. For CUDA, choose the proposal
+precision before transfer and use a device-compatible callback.
+
 ## Uniform boxes
 
 `BoxUniform(lower, upper)` defines a scalar interval or a product of coordinate
@@ -257,7 +277,8 @@ weighted medians. LAIS moves locations through its upper MCMC transition.
 
 | Family | Fixed IS/static MIS | AMIS/N-PMC | DM-PMC/APIS | LAIS | CAIS/FirstOrderGRAMIS |
 |:--|:--|:--|:--|:--|:--|
-| Gaussian, Student-t | Yes | Yes | Yes | Yes | Yes |
+| Spherical, diagonal, factor Gaussian and Student-t | Yes | Yes | Yes | Yes | Yes |
+| Conditional | Plain IS; static MIS on CPU | No | No | No | No |
 | Box-uniform | Yes | No | No | No | No |
 | Independent Gamma | Yes | Marginal moment fits | Fixed coordinate variance | No | No |
 | Independent Laplace | Yes | Marginal moment fits | Fixed coordinate scale | Fixed coordinate scale | No |

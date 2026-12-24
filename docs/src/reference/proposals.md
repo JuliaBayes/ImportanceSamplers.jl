@@ -35,6 +35,7 @@ AbstractProposalPopulation
 ProposalBank
 fit_masses
 ProductProposal
+ConditionalProposal
 TransformedProposal
 ```
 

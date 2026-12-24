@@ -37,6 +37,7 @@ export AbstractImportanceSampler,
     AllZeroWeightsError,
     BatchedFactorExecution,
     BoxUniform,
+    ConditionalProposal,
     DiagonalGaussian,
     DiagonalStudentT,
     DeterministicMixturePMC,
@@ -139,6 +140,7 @@ include("methods/amis.jl")
 include("methods/npmc.jl")
 include("methods/first_order_gramis.jl")
 include("native_execution.jl")
+include("conditional_proposals.jl")
 include("mis_execution.jl")
 include("population_covariance.jl")
 include("first_order_gramis_execution.jl")

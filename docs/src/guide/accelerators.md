@@ -115,7 +115,9 @@ They do not imply that every user target compiles on every backend.
 | Reactant CPU | Plain/static IS, supported AMIS/NPMC, global DM-PMC, and built-in LAIS cases | Preflight restrictions listed below |
 | AMDGPU | Not validated or claimed | A KernelAbstractions backend alone does not supply full package support |
 
-Gaussian and Student-t proposals support every method, subject to backend limits.
+Spherical, diagonal and factor Gaussian and Student-t proposals support every
+method, subject to backend limits. [Conditional proposals](@ref proposal-method-support)
+support plain IS on native CUDA. Their static MIS path requires CPU execution.
 HMC-driven LAIS and HAIS require vector layouts and currently support ordinary
 CPU and native CUDA. Metal and Reactant HMC paths reject explicitly during setup.
 Boxes support fixed IS/static MIS. Independent Gamma and Laplace also support

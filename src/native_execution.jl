@@ -134,20 +134,24 @@ _native_scalar_layout(base::_NativeRadialProposal) = base.location isa _NativeGa
 @inline Base.getindex(normals::_ScaledNormals, index) =
     @inbounds(normals.values[index]) * normals.multiplier
 
-@inline _native_radial_multiplier(::_GaussianProposal, normals, uniforms, offset, slot) =
+@inline _native_radial_multiplier(proposal, normals, uniforms, offset, slot) =
+    _radial_multiplier_at(proposal, normals, uniforms, offset,
+        (slot - 1) * _native_uniform_stride(proposal))
+
+@inline _radial_multiplier_at(::_GaussianProposal, normals, uniforms, offset, uniform_offset) =
     (one(eltype(normals)), UInt16(0))
 
-@inline function _native_radial_multiplier(
+@inline function _radial_multiplier_at(
     proposal::_StudentTProposal,
     normals,
     uniforms,
     offset,
-    slot,
+    uniform_offset,
 )
     dof = proposal.family.dof
     dimension = _gaussian_dimension(proposal.location)
     return _student_t_radial_multiplier(dof, normals, uniforms,
-        offset + dimension, (slot - 1) * _native_uniform_stride(proposal))
+        offset + dimension, uniform_offset)
 end
 
 @inline function _student_t_radial_multiplier(dof, normals, uniforms, offset, uniform_offset)
@@ -841,6 +845,9 @@ function _throw_native_failure(snapshot, transform)
         throw(SamplerExecutionError(:proposal_draw, index, CapturedException(cause, backtrace())))
     elseif bits & _NATIVE_PROPOSAL_DRAW_EXHAUSTED != 0
         cause = ErrorException("proposal sampler exhausted its random buffer")
+        throw(SamplerExecutionError(:proposal_draw, index, CapturedException(cause, backtrace())))
+    elseif bits & _NATIVE_CONDITIONAL_INVALID != 0
+        cause = DomainError(bits, "conditional location and scale must be finite with positive scale")
         throw(SamplerExecutionError(:proposal_draw, index, CapturedException(cause, backtrace())))
     elseif bits & _NATIVE_GENERATED_NONFINITE != 0
         cause = DomainError(bits, "generated proposal samples must contain only finite values")
