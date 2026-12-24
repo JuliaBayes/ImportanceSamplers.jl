@@ -73,6 +73,18 @@ draw
 The spherical form accepts a scalar or a vector location.
 The diagonal and factor forms take vector locations.
 
+```@setup proposals
+Main.Figures.proposals()
+```
+
+![A narrow proposal gives high log weights in the tails. A matched proposal gives constant weights.](widths.svg)
+
+Width determines which draws carry the most weight. For a standard normal
+target, the left panel shows three Gaussian proposals. The right shows their
+log weights. A narrow proposal (dotted) rarely visits the tails but gives
+those draws large weights. A wide one (dashed) favours central draws.
+Matching the target (solid) gives every draw weight one.
+
 Factor a covariance once. Do not pass the covariance itself as `L`.
 The implementation uses multiplication and triangular solves, not a covariance inverse.
 

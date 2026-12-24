@@ -49,6 +49,17 @@ The next mean instead uses proposal-local ratios
 Only proposal `j`'s draws enter its mean fit.
 The fit reuses target and generating-density values already computed for weighting.
 
+```@setup apis
+Main.Figures.apis(samples, bank, logtarget)
+```
+
+![Local ratios can exceed mixture ratios for draws near the second proposal.](local.svg)
+
+Each of the first 250 draws from proposal 1 in round one appears twice.
+Triangles use the generating density for fitting. Circles use the mixture
+density for estimation. Near proposal 2, the mixture density is higher,
+so the estimation ratio is lower.
+
 Output weights never change under a later population.
 All epochs remain in the result.
 

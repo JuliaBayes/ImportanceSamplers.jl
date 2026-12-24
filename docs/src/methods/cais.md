@@ -62,6 +62,16 @@ That fraction is a package default, not a universal paper prescription.
 `diagnostics.local_ess` records the weights used for the covariance fit.
 `diagnostics.tempering_powers` distinguishes raw from tempered fitting.
 
+```@setup cais
+Main.Figures.cais(samples)
+```
+
+![Weight ESS before and after tempering for each proposal in each round.](tempering.svg)
+
+Tempering raises the effective sample size for the covariance fit (purple,
+dashed) when the raw local ESS (blue) falls below 300 (dotted).
+Each group has 1,000 draws. The estimator always uses the raw weights.
+
 ## Covariance replacement and failures
 
 CAIS replaces the covariance rather than blending it.

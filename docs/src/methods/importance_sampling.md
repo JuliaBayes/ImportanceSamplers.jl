@@ -38,6 +38,17 @@ For integrable ``\pi f``, the linear estimate
 Finite variance needs the corresponding squared ratio to be integrable.
 Self-normalized expectations and logarithms generally have finite-sample bias.
 
+```@setup plain
+Main.Figures.plain(samples)
+```
+
+![The largest weights occur at intermediate radii and decrease in the tails.](student.svg)
+
+The Student-t proposal has heavier tails than the Gaussian target.
+Each dot shows one of the first 500 draws. The dashed line marks the
+average weight across all 10,000 draws. Far from the origin, the target
+density falls faster than the proposal density.
+
 ## Prior proposals
 
 For a Bayesian target
