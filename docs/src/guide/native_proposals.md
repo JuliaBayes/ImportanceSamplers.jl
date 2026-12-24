@@ -178,11 +178,11 @@ extrema(draws.logweights)
 The target omits only the Gaussian constants, so the log weights agree up to
 roundoff. The callback receives the global vector and a one-based local index.
 Pass `dof=8.0` for independent Student-t residuals instead. Fit any coefficients
-separately and hold them fixed for sampling. For CUDA, choose the proposal
-precision before transfer and use a device-compatible callback.
+separately and hold them fixed for sampling. For CUDA and Reactant, choose the
+proposal precision before transfer and use a device-compatible callback.
 
 For static MIS, give each component the same global layout, number of locals
-and callback type. On CUDA, store any callback parameters in an isbits value.
+and callback type. On CUDA and Reactant, store callback parameters in an isbits value.
 Each denominator term evaluates its own conditional density at the observed
 global and local coordinates.
 

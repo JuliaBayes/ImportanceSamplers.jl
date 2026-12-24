@@ -113,8 +113,10 @@ function _copy_packed_bank(device, b::_PackedConditionalBank)
     isbitstype(eltype(b.parameters)) ||
         throw(ArgumentError("conditional bank callbacks must be isbits on accelerators"))
     _check_conditional_precision(device, eltype(b.lognormalizers))
+    # Reactant traces fixed callbacks and noise laws as tuples, not arrays of structs.
+    metadata = device isa MLDataDevices.ReactantDevice ? Tuple : device
     return _PackedConditionalBank(_copy_packed_bank(device, b.globals),
-        device(b.parameters), device(b.noise), b.n, b.normals, b.uniforms)
+        metadata(b.parameters), metadata(b.noise), b.n, b.normals, b.uniforms)
 end
 
 _static_bank_parameters(b::_PackedConditionalBank) = b.globals.locations

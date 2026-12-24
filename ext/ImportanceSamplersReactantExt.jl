@@ -664,8 +664,11 @@ function _prepare_population_execution(sampler, state)
         retained = IS._save_retained_target(target, IS._logtarget_view(
             retained_values, indices), retention, IS._retained_view(retained_output, indices),
             KA.get_backend(buffers.normals), buffers.failure_scratch.target_failures)
-        phase = (state, buffers, target) -> IS._launch_population_round!(
-            _population_draw_state(state), buffers, target, round, execution, device, factor_execution)
+        phase = function (state, buffers, target)
+            evaluator = state.bank isa IS._PackedLowRankBank ? _separate_target(target) : target
+            IS._launch_population_round!(_population_draw_state(state), buffers, evaluator,
+                round, execution, device, factor_execution)
+        end
         Reactant.@compile client=client phase(state, buffers, retained)
     end
     adaptation = _prepare_population_adaptation(sampler, state)

@@ -125,7 +125,10 @@ loading matrix at least as wide as the sample dimension also requires
 device QR and triangular solves.
 The moment updates keep the weighted sample matrix and fitted factors on the
 device. An explicit `fit_proposal` or `current_proposal` returns CPU parameters.
-Reactant does not support low-rank covariance fitting.
+Reactant supports low-rank and conditional banks in static MIS. For low-rank
+DM-PMC, Reactant CPU supports global resampling. Reactant GPU supports both
+resampling modes and low-rank APIS. Reactant does not support low-rank
+covariance fitting.
 HMC-driven LAIS and HAIS require vector layouts and currently support ordinary
 CPU and native CUDA. Metal and Reactant HMC paths reject explicitly during setup.
 Boxes support fixed IS/static MIS. Independent Gamma and Laplace also support

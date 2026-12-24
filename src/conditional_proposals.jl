@@ -10,8 +10,8 @@ deterministic and thread-safe. Its outputs are converted to the global precision
 
 The conditional coordinates have independent Gaussian noise by default.
 Supply positive `dof` in the same precision as `globals` for independent
-Student-t noise. Plain IS and static MIS use native kernels. On CUDA, preserve
-precision and use a device-compatible callback. Banks require one isbits
+Student-t noise. Plain IS and static MIS use native kernels. On CUDA and Reactant,
+preserve precision and use a device-compatible callback. Banks require one isbits
 callback type. Parameters are fixed, not fitted.
 """
 struct ConditionalProposal{G,F,R}

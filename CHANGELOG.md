@@ -4,7 +4,8 @@
 
 ### Added
 
-- Use low-rank and conditional proposal banks in static MIS on CPU and CUDA.
+- Use low-rank and conditional proposal banks in static MIS on CPU, CUDA and Reactant.
+- Run low-rank DM-PMC on Reactant and low-rank APIS on Reactant GPU.
 - Fit a low-rank Student-t with `fit_proposal(pilot; rank=r)` without forming a dense covariance.
 - Adapt low-rank Gaussian and Student-t proposals in AMIS, N-PMC, DM-PMC, APIS, LAIS, HAIS, CAIS and FirstOrderGRAMIS on CPU and CUDA.
 
