@@ -90,6 +90,18 @@ RWM/RAM give independent upper chains.
 SMH gives the interacting I²-MAIS construction.
 RAM-driven LAIS is a package variant, not a transition specified by the original LAIS paper.
 
+```@setup lais
+Main.Figures.lais(samples, tuned_samples, interacting)
+```
+
+![First-coordinate means of lower draws by proposal slot under three upper transitions.](lower.svg)
+
+Each marker averages 500 unweighted lower draws from a single slot and
+round. Circles and diamonds distinguish the two slots. These averages
+approximate the upper centres with conditional standard error
+`1 / sqrt(500)`. The dotted line marks the target mean. The three runs
+illustrate movement, not relative efficiency.
+
 ## Lower allocation and weights
 
 The bank needs equal positive masses.

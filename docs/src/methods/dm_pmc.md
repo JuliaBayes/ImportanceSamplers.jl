@@ -45,6 +45,26 @@ Global resampling is the default.
 Bank masses determine allocation, not the target's mixture masses.
 Generating proposal IDs are not latent target-component assignments.
 
+```@example dmpmc
+global_algorithm = DeterministicMixturePMC(
+    bank; rounds=4, round_size=2_000, resampling=GlobalResampling(),
+)
+global_samples = importance_sample(Threefry4x32(42), logtarget, global_algorithm)
+mean(global_samples)
+```
+
+```@setup dmpmc
+Main.Figures.population(samples, global_samples)
+```
+
+![First coordinates by generating proposal and round under local and global resampling.](resampling.svg)
+
+Local resampling selects a new centre within each group. Global resampling
+can select both from one group. Dots show the first 48 draws per proposal
+and round, before weighting. The upper and lower strips mark slots 1 and 2.
+Dashed lines mark the target component means. With seed 42, both global
+slots move to the right by round three. This need not happen on every run.
+
 ## Resampling policies
 
 | Policy | Source of the next centre in each slot |

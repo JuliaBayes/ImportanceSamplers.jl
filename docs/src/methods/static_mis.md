@@ -30,6 +30,16 @@ samples = importance_sample(Threefry4x32(42), logtarget, algorithm)
 The target is a normalized two-mode Gaussian mixture.
 The population's masses match its two mixture masses, while the proposals are wider.
 
+```@setup static
+Main.Figures.mixture(bank, logtarget)
+```
+
+![The weighted component densities overlap between the two modes.](mixture.svg)
+
+The two shaded densities include their respective masses, 0.3 and 0.7.
+Their sum (dashed) supplies the denominator for every draw under
+`StratifiedMixture()`. The solid blue curve is the target.
+
 `samples.provenance.proposal_id` identifies the generating bank entry.
 The bank keeps its input order and stable one-based identifiers.
 

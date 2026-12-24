@@ -44,6 +44,16 @@ This describes numerical error, not variation under a normalized target.
 It is not a general adaptive/MIS formula and cannot certify missed tails.
 This example has safely scaled contributions. Extreme log weights require rescaling before this calculation.
 
+```@setup integration
+Main.Figures.integration(contributions)
+```
+
+![The running integral estimate approaches the exact value as the sample size grows.](integral.svg)
+
+The blue line shows the estimate from the first `n` draws of the same run.
+The band spans two estimated Monte Carlo standard errors on either side.
+The dashed line marks the exact integral. Nearby estimates share draws.
+
 ## Signed integrands
 
 A signed integrand has no real logarithm everywhere.

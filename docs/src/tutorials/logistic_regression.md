@@ -124,6 +124,17 @@ prediction = mean(
 The intervals are marginal posterior intervals for each coefficient.
 The prediction averages the success probability over posterior uncertainty.
 
+```@setup logistic
+Main.Figures.prediction(samples, new_predictors, prediction)
+```
+
+![The predicted probability rises with the first predictor. The band shows posterior uncertainty.](prediction.svg)
+
+With the second predictor fixed at −0.2, the line gives the posterior mean
+success probability. The band shows pointwise 95% equal-tailed posterior
+intervals for that probability, not for individual binary outcomes.
+The red dot marks the prediction above. All use the 20,000 production draws.
+
 More observations can make prior importance sampling inefficient.
 Adapting the proposal helps only when the pilot reaches the posterior mass.
 

@@ -48,6 +48,11 @@ Write runnable examples before describing options. Define each term before
 using it. Keep guides separate from the API reference. `DocumenterCodeBlocks`
 provides the code highlighting and reference links used by Wren and EnsembleMCMC.
 
+The build generates SVGs with CairoMakie. Each named `@setup` block passes the
+preceding example's data to `docs/figures.jl`. To reproduce one plot, run
+`include("docs/figures.jl")` from the repository root in the docs environment,
+then run the example and its figure call from the Markdown source.
+
 ### Versioned deployment
 
 `docs/make.jl` only builds the site. `docs/deploy.jl` retains versions on

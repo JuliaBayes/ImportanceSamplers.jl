@@ -14,10 +14,8 @@ function logtarget(x)
     return -(a^2 + b^2) / 2
 end
 
-algorithm = AMIS(
-    SphericalStudentT(5.0, zeros(2), 2.0);
-    rounds=4, round_size=2_000,
-)
+initial = SphericalStudentT(5.0, zeros(2), 2.0)
+algorithm = AMIS(initial; rounds=4, round_size=2_000)
 prepared = prepare_sampler(Threefry4x32(42), logtarget, algorithm)
 samples = importance_sample!(prepared)
 
@@ -26,6 +24,24 @@ samples = importance_sample!(prepared)
 
 The reference mean is `[1, -1]`.
 The initial proposal is spherical, but adaptation learns a full covariance.
+
+```@setup amis
+# Replay prefixes to retrieve each generating proposal via the public snapshot API.
+fits = map(1:3) do rounds
+    prefix = prepare_sampler(Threefry4x32(42), logtarget,
+                             AMIS(initial; rounds, round_size=2_000))
+    importance_sample!(prefix)
+    current_proposal(prefix)
+end
+Main.Figures.amis((initial, fits...))
+```
+
+![The proposal shifts and rotates towards the elongated target over four rounds.](rounds.svg)
+
+The solid ellipse describes the proposal that generates each round.
+The dashed ellipse describes the target. Each contour lies one Mahalanobis
+unit from its own mean, using its covariance. The enclosed probabilities
+differ between the Student-t and Gaussian laws.
 
 `round_size` is a total count per round.
 Use `round_size=[1_000, 2_000, 3_000, 4_000]` for unequal counts.

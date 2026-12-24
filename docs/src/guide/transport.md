@@ -32,6 +32,17 @@ The fit contains an ordinary latent [`FactorStudentT`](@ref) and a
 reweight the pilot under the newly fitted proposal or include pilot draws in
 the production estimate. Self-normalized estimates retain finite-sample bias.
 
+```@setup transport
+Main.Figures.transport(samples, fit)
+```
+
+![A quadratic shift bends the proposal along the target ridge.](transport.svg)
+
+The panels show the same 600 production draws before and after the
+quadratic shift, within a common window. The horizontal position stays
+fixed. The blue curve gives the target conditional mean of the second
+coordinate.
+
 Each pair uses
 
 ```math

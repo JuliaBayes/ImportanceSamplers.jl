@@ -56,6 +56,18 @@ These estimates use the importance weights.
 
 For plain IS, each log weight is `logtarget(x) - logdensityof(proposal, x)`.
 The weights correct for drawing from the proposal rather than the target.
+
+```@setup overview
+Main.Figures.overview(samples, proposal)
+```
+
+![The proposal has a longer radial tail than the target. Red markers shrink with distance.](weights.svg)
+
+The proposal puts more mass far from the origin. The curves show the distance
+distribution under the target (solid) and proposal (dashed). Each red dot marks
+one of the first 32 draws on the proposal curve. Its area represents its weight.
+All three coordinates contribute to the distance.
+
 The proposal must cover every region that contributes to the expectation.
 Weight ESS measures concentration, not whether a run found every mode or tail.
 
@@ -70,6 +82,8 @@ The application tutorials cover:
 - [Numerical integration](@ref integration-tutorial): estimate ordinary integrals, including signed integrands.
 
 Every tutorial defines its data and runs from top to bottom.
+The [plotting functions](https://github.com/JuliaBayes/ImportanceSamplers.jl/blob/main/docs/figures.jl)
+use the same draws as the examples. Only the documentation build requires CairoMakie.
 
 ## User guide
 

@@ -67,6 +67,16 @@ The preconditioner is the current proposal covariance, not the fit for the next 
 Backtracking accepts the first finite candidate that does not decrease the log target.
 If none passes within `max_backtracking_trials`, the gradient move is zero.
 
+```@setup gramis
+Main.Figures.backtracking(bank, logtarget, gradient!, samples)
+```
+
+![A full step lowers the log target, while a half step raises it.](backtracking.svg)
+
+The first proposal overshoots on its first move. The curve shows the log
+target along its gradient step. The full step (cross) falls below the initial
+value (dashed). The half step (dot) passes the test.
+
 Repulsion is added after that test.
 It uses softened distances in pooled-whitened coordinates and a peer average.
 The final mean, including repulsion, therefore need not increase the log target.
