@@ -32,19 +32,21 @@ The package stores this ratio in log form.
 
 ## Monte Carlo error
 
-These plain-IS draws are independent. For finite-variance contributions, use their
-ordinary sample standard error:
+For independent contributions with finite variance, the relative standard
+error of the integral estimates the standard error of its logarithm:
 
 ```@example integration
-contributions = exp.(samples.logweights)
-(estimate=mean(contributions), monte_carlo_se=std(contributions) / sqrt(length(samples)))
+(; logZ, mcse) = lognormalizer(samples; mcse=true)
+Z = exp(logZ)
+(estimate=Z, monte_carlo_se=Z * mcse, interval=exp.((logZ - 1.96mcse, logZ + 1.96mcse)))
 ```
 
-This describes numerical error, not variation under a normalized target.
-It is not a general adaptive/MIS formula and cannot certify missed tails.
-This example has safely scaled contributions. Extreme log weights require rescaling before this calculation.
+The interval uses a normal approximation on the log scale. Keep `logZ`
+and `mcse` if exponentiation would overflow or underflow. The error
+describes Monte Carlo variation, not bias or missed tails.
 
 ```@setup integration
+contributions = exp.(samples.logweights)
 Main.Figures.integration(contributions)
 ```
 

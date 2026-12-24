@@ -126,11 +126,7 @@ complete runs of the same experiment and a function. The result estimates
 the error of the **average** of the run means, not of one run.
 """
 function importance_mcse(f, result::WeightedSamples; threaded::Bool=true)
-    d = result.diagnostics
-    get(d, :method, :importance_sampling) === :importance_sampling &&
-        get(d, :mis_scheme, :random_mixture) === :random_mixture ||
-        throw(ArgumentError("this sampling design requires independent runs for MCSE"))
-    length(result) >= 2 || throw(ArgumentError("MCSE requires at least two draws"))
+    _require_independent_draws(result)
     return _with_backend_device(_storage_device(result.logweights)) do
         (; values, roots, delta) = _centered_estimate(f, result, threaded)
         values .= roots .* (values .- roots .* delta)

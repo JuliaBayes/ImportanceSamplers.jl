@@ -152,6 +152,15 @@ Taking its logarithm does not preserve unbiasedness.
 Self-normalized expectations generally have finite-sample bias.
 AMIS has additional [retrospective-weight caveats](@ref amis-method).
 
+For Bayesian evidence, include all prior and likelihood normalization constants.
+With plain IS or [`RandomMixture`](@ref), `lognormalizer(samples; mcse=true)`
+returns `(; logZ, mcse)`. The [integration example](@ref integration-tutorial)
+converts the log-scale error to the linear scale.
+
+For stratified or adaptive designs, use `lognormalizer(runs; mcse=true)`
+with independent complete runs. Each run contributes one linear estimate,
+including zeros. The result is the log of their mean, not the mean of their logs.
+
 If every raw log weight is `-Inf`, the plain IS result remains inspectable and
 `lognormalizer` returns `-Inf`. Normalized summaries throw `AllZeroWeightsError`.
 
