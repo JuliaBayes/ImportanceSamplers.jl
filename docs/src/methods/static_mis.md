@@ -84,9 +84,38 @@ For an unbiased linear normalizer estimate:
 These statements also require integrability.
 They do not imply finite variance or unbiased logarithms.
 
+## Fitting components from pilot draws
+
+When the component locations are unknown, start with a broad proposal.
+Use [`fit_mixture`](@ref) to fit a bank, then estimate the mean with fresh draws.
+
+```@example static
+wide = SphericalStudentT(5.0, 0.0, 3.0)
+exploratory = importance_sample(Threefry4x32(45), logtarget,
+    ImportanceSampling(wide; nsamples=8192))
+fit = fit_mixture(exploratory; max_components=6, defensive_mass=0.05)
+draws = importance_sample(Threefry4x32(46), logtarget,
+    ImportanceSampling(fit.bank; nsamples=10_000, mis_scheme=RandomMixture()))
+(masses=fit.bank.masses, diagnostics=fit.diagnostics,
+ estimate=mean(draws), mcse=importance_mcse(identity, draws), reference=0.8)
+```
+
+The fit splits weighted draws along principal axes, then merges groups
+when the gain in projected Gaussian log density does not justify separate
+group labels. The number of components need not equal the number of modes.
+Use comparable coordinate scales since the split criterion uses total variance.
+
+Here, the last of at most six components has 5% of the proposal mass.
+It fits the entire pilot with twice the fitted scale. Include it in the
+mixture denominator. It cannot guarantee coverage of modes the pilot missed.
+Set `defensive_mass=0` to omit it. The bank returns on the CPU even for
+a CUDA pilot.
+
 ## Fitting mixture masses
 
-Start with equal masses, then use an independent run for the estimate:
+If the components are known, fit only their masses. This changes all
+active masses, including any defensive allocation. Start with equal masses,
+then use an independent run for the estimate:
 
 ```@example static
 initial = ProposalBank(bank.proposals)

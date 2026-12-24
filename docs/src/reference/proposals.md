@@ -36,6 +36,7 @@ fit_cross_entropy
 AbstractProposalPopulation
 ProposalBank
 fit_masses
+fit_mixture
 ProductProposal
 ConditionalProposal
 TransformedProposal

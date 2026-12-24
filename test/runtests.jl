@@ -43,6 +43,7 @@ test_files = if isempty(ARGS)
         "design_point",
         "cross_entropy",
         "fitted_proposal",
+        "fitted_mixture",
         "fitted_transport",
         "control_variates",
         "resampling",
