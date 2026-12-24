@@ -55,11 +55,12 @@ function _proposal_fit_roots(pilot, functional, threaded)
     if functional === nothing
         return _root_weights!(similar(logw, T), logw), nothing
     end
-    peak = maximum(logw)
+    peak, index = findmax(logw)
     isfinite(peak) || throw(AllZeroWeightsError())
     roots = T.(isfinite.(logw))
-    values = _functional_values(functional, pilot, roots, threaded)
-    functional_mean = _logabs_centered_functional!(values, logw).functional_mean
+    origin, values, scale = _functional_offsets(functional, pilot, roots, index, threaded)
+    delta = _logabs_centered_functional!(values, logw, peak)
+    functional_mean = (origin + delta) / scale
     values .+= T.(logw) .- peak
     return _root_weights!(roots, values), functional_mean
 end

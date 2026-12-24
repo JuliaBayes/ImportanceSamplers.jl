@@ -498,11 +498,14 @@ function _evaluate_static_mis_logweights!(
     return logweights, _saved_logtargets(save_logtargets, target_logs)
 end
 
+_proposal_density(bank::_ActiveProposalBank) =
+    _ActiveProposalBank(map(_proposal_density, bank.proposals),
+        bank.logmasses, bank.cdf, bank.proposal_ids)
+
 function _importance_sample_cpu!(sampler, method_state::_PreparedStaticMIS, threaded)
     execution = threaded ? _ThreadedCPUExecution() : _SerialCPUExecution()
     bank = method_state.bank
-    densities = _ActiveProposalBank(map(_proposal_density, bank.proposals),
-        bank.logmasses, bank.cdf, bank.proposal_ids)
+    densities = _proposal_density(bank)
     samples, proposal_ids = _draw_static_mis_batch!(sampler, method_state)
     target = _bind_prepared_target(sampler.target, samples)
     log_type = _resolve_static_mis_logweight_type(

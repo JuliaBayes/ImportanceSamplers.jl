@@ -37,6 +37,7 @@ end
     # For two distinct values the absolute centered terms carry equal mass,
     # even when one pilot probability rounds to zero.
     for (logs, f) in (([-110.0, 0.0], identity), ([-750.0, 0.0], identity),
+                      (zeros(Float32, 2), Float32[0, nextfloat(0f0)]),
                       (zeros(Float32, 2), [1.0, 1 + 1e-8]))
         pilot = WeightedSamples(Float32[-1, 3], logs)
         fit = fit_proposal(pilot; functional=f, ridge=0)
@@ -50,4 +51,14 @@ end
     @test var(fit_proposal(mixed; ridge=0).proposal) ≈ 1e80 * exp(-110)
     tiny = WeightedSamples(Float32[0, 1e24], Float32[0, -110])
     @test var(fit_proposal(tiny; ridge=0).proposal) ≈ Float32(1e48 * exp(-110))
+end
+
+@testset "Functional tilt retains products across scales" begin
+    for (gap, f) in ((104, Float32[0, 1e-10, 1e38]), (200, Float32[0, 1e-30, 1e30]))
+        pilot = WeightedSamples(Float32[0, 1, 2], Float32[0, 0, -gap])
+        w = exp.(Float64.(pilot.logweights))
+        tilted = w .* abs.(f .- sum(w .* f) / sum(w))
+        fit = fit_proposal(pilot; functional=f)
+        @test mean(fit.proposal) ≈ Float32(sum(tilted .* pilot.samples) / sum(tilted))
+    end
 end
