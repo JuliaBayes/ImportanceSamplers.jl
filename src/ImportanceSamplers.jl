@@ -106,6 +106,7 @@ export AbstractImportanceSampler,
     prepare_sampler,
     RetainCoordinates,
     retarget,
+    reweight,
     resample_next
 
 include("proposals.jl")
@@ -163,6 +164,7 @@ include("results.jl")
 include("psis.jl")
 include("resampling.jl")
 include("statistics.jl")
+include("reweight.jl")
 include("batched_targets.jl")
 include("fitted_proposal.jl")
 include("fit_masses.jl")

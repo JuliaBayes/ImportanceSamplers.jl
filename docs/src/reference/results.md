@@ -12,6 +12,7 @@ ParetoSmoothedSamples
 UnweightedSamples
 normalized_weights
 lognormalizer
+reweight
 psis
 ```
 
