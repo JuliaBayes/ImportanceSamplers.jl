@@ -21,10 +21,11 @@ proposal_scale_factor
 fit_proposal
 ```
 
-## Design-point fitting
+## Rare-event fitting
 
 ```@docs
 fit_design_point
+fit_cross_entropy
 ```
 
 ## Composition and populations
