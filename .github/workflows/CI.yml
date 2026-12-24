@@ -95,7 +95,7 @@ jobs:
   deploy-docs:
     name: Deploy documentation
     if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/dev' || startsWith(github.ref, 'refs/tags/v'))
-    needs: [test, docs]
+    needs: docs
     runs-on: ubuntu-latest
     permissions:
       contents: write
