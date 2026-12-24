@@ -75,7 +75,8 @@ function _functional_offsets(f, result, weights, k, threaded, roots=nothing)
     end
     # Protect subnormal differences and leave room for the signed sum.
     # A global division by the largest spacing can erase smaller observations.
-    bound = maximum(x -> abs(T(x)), raw)
+    bound = eltype(raw) <: Integer ? one(T) : maximum(abs, raw)
+    isfinite(bound) || throw(ArgumentError("nonfinite functional on pilot support"))
     scale = bound < floatmin(T) / eps(T) ? inv(floatmin(T)) :
         bound > floatmax(T) / (2 * length(raw)) ? T(0.5) / length(raw) : one(T)
     values .= _scaled_deviation.(raw, origin, scale)
