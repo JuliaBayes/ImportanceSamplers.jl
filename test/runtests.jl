@@ -38,6 +38,7 @@ test_files = if isempty(ARGS)
         "saved_logtargets",
         "retained_coordinates",
         "psis",
+        "design_point",
         "fitted_transport",
         "control_variates",
         "resampling",

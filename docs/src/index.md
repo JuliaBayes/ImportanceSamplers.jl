@@ -80,6 +80,7 @@ The application tutorials cover:
 
 - [Logistic regression](@ref logistic-tutorial): define a posterior, adapt a proposal, and predict a probability.
 - [Numerical integration](@ref integration-tutorial): estimate ordinary integrals, including signed integrands.
+- [Rare-event probabilities](@ref design-point-tutorial): fit proposals near a failure boundary.
 
 Every tutorial defines its data and runs from top to bottom.
 The [plotting functions](https://github.com/JuliaBayes/ImportanceSamplers.jl/blob/main/docs/figures.jl)
