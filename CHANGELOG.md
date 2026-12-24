@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## Unreleased (0.0.4)
+
+### Breaking changes
+
+None.
 
 ## 0.0.3
 
