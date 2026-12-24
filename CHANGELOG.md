@@ -12,6 +12,7 @@
 - Apply a target log-density ratio to existing draws with `reweight` without changing the original samples.
 - Draw local Gaussian or Student-t effects given global parameters with `ConditionalProposal`.
 - Represent correlations with diagonal scales and shared factors using `LowRankGaussian` and `LowRankStudentT`.
+- Fit a Student-t proposal bank with an optional broad component from weighted pilot draws with `fit_mixture`.
 
 ## 0.0.2
 

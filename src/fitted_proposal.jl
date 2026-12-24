@@ -28,25 +28,25 @@ function fit_proposal(pilot::_AbstractWeightedSamples;
     nu, regularization = _student_t_fit_parameters(T, dof, ridge)
     return _with_backend_device(_storage_device(samples)) do
         roots, functional_mean = _proposal_fit_roots(pilot, functional, threaded)
-        S = eltype(roots)
-
-        # Half-differences keep opposite extremes finite. Restore the factor
-        # of two in the mean and in each square-root covariance weight.
-        scalar = samples isa AbstractVector
-        x = scalar ? reshape(samples, 1, :) : samples
-        origin = view(x, :, argmax(roots))
-        row = reshape(roots, 1, :)
-        shifted = ifelse.(iszero.(row), zero(S),
-            _scaled_deviation.(S.(x), S.(origin), row ./ 2))
-        center = _weighted_sum(shifted, roots)
-        shifted .= 2 .* (shifted .- center .* row)
-        covariance = shifted * adjoint(shifted)
-        location = Array(T.(origin .+ 2 .* center))
-        proposal = _moment_student_t(scalar ? only(location) : location,
-            convert(Matrix{T}, Array(covariance)), nu, regularization)
+        x = samples isa AbstractVector ? reshape(samples, 1, :) : samples
+        location, covariance = _pilot_moments!(similar(x, eltype(roots)), x, roots)
+        μ = samples isa AbstractVector ? T(only(location)) : convert(Vector{T}, location)
+        proposal = _moment_student_t(μ, convert(Matrix{T}, covariance), nu, regularization)
         diagnostics = (; functional_mean, fit_ess=inv(sum(x -> abs2(abs2(x)), roots)))
         return (; proposal, diagnostics)
     end
+end
+
+function _pilot_moments!(shifted, x, roots::AbstractVector{S}) where {S}
+    # Half-differences keep opposite extremes finite. Restore the factor
+    # of two in the mean and in each square-root covariance weight.
+    origin = view(x, :, argmax(roots))
+    row = reshape(roots, 1, :)
+    shifted .= ifelse.(iszero.(row), zero(S),
+        _scaled_deviation.(S.(x), S.(origin), row ./ 2))
+    center = _weighted_sum(shifted, roots)
+    shifted .= 2 .* (shifted .- center .* row)
+    return Array(origin .+ 2 .* center), Array(shifted * adjoint(shifted))
 end
 
 function _proposal_fit_roots(pilot, functional, threaded)
@@ -72,7 +72,7 @@ function _student_t_fit_parameters(T, dof, ridge)
     return nu, regularization
 end
 
-function _moment_student_t(location, covariance, nu, regularization)
+function _moment_student_t(location, covariance, nu, regularization, width=one(nu))
     T, d = eltype(location), length(location)
     all(isfinite, location) && all(isfinite, covariance) ||
         throw(ArgumentError("nonfinite pilot moments"))
@@ -82,7 +82,7 @@ function _moment_student_t(location, covariance, nu, regularization)
         covariance[index, index] += diagonal_ridge
     end
     factor = LinearAlgebra.cholesky(LinearAlgebra.Symmetric(covariance))
-    scale = sqrt((nu - T(2)) / nu) * Matrix(factor.L)
+    scale = (width * sqrt((nu - T(2)) / nu)) * Matrix(factor.L)
     return location isa Real ? SphericalStudentT(nu, location, only(scale)) :
         FactorStudentT(nu, location, scale)
 end

@@ -98,6 +98,7 @@ export AbstractImportanceSampler,
     fit_cross_entropy,
     fit_design_point,
     fit_masses,
+    fit_mixture,
     fit_proposal,
     fit_transport,
     importance_mcse,
@@ -173,6 +174,7 @@ include("statistics.jl")
 include("reweight.jl")
 include("batched_targets.jl")
 include("fitted_proposal.jl")
+include("fitted_mixture.jl")
 include("fit_masses.jl")
 include("fitted_transport.jl")
 include("design_point.jl")
