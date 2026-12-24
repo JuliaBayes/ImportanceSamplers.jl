@@ -1,8 +1,13 @@
 # Changelog
 
-## Unreleased
+## Unreleased (0.0.3)
+
+### Added
 
 - Fit Gaussian proposals or proposal banks near a failure boundary with `fit_design_point`.
+- Fit a Student-t proposal to pilot draws with `fit_proposal`, optionally for a specific expectation.
+- Fit random-mixture probabilities for an existing proposal bank with `fit_masses`.
+- Estimate the Monte Carlo standard error of a weighted expectation with `importance_mcse`.
 
 ## 0.0.2
 

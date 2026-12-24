@@ -13,6 +13,25 @@ end
     @test (@inferred mean(abs2, result)) ≈ 29.75
 end
 
+@testset "Monte Carlo error of a self-normalized mean" begin
+    draws = WeightedSamples([1.0, 3.0, 7.0, NaN], 1000 .+ log.([1.0, 2.0, 1.0, 0.0]))
+    # The weighted residuals are (-5, -2, 7, 0) / 8.
+    @test (@inferred importance_mcse(identity, draws)) ≈ sqrt(78) / 8
+    limit = floatmax(Float32)
+    pair = WeightedSamples(Float32[0, 1], zeros(Float32, 2))
+    @test importance_mcse([-limit, limit], pair) ≈ limit / sqrt(2f0)
+    @test importance_mcse(x -> 2.0^24 + x, pair) ≈ sqrt(1/8)
+    @test importance_mcse([1_700_000_000, 1_700_000_001], pair) ≈ sqrt(1/8)
+    rare = WeightedSamples([0.0, 1e48], Float32[0, -110])
+    @test importance_mcse(identity, rare) ≈ sqrt(2) * 1e48 * exp(-110)
+
+    runs = [WeightedSamples([-1.0, exp(m)], [-Inf, 0.0]; diagnostics=(method=:amis,)) for m in (1, 5)]
+    @test_throws ArgumentError importance_mcse(log, first(runs))
+    @test importance_mcse(log, runs) ≈ 2
+    flat = WeightedSamples(zeros(Float32, 2), zeros(Float32, 2))
+    @test importance_mcse(x -> 2f0^23 + x, [flat, pair]) ≈ 0.25f0
+end
+
 @testset "weighted scalar moments" begin
     result = WeightedSamples([1.0, 3.0, 10.0], 1000 .+ log.([1.0, 2.0, 1.0]))
 
