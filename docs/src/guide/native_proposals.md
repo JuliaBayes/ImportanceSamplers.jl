@@ -50,6 +50,9 @@ finite covariance values.
 
 ## Gaussian proposals
 
+For a rare event in standard-normal coordinates, [fit a proposal at the
+failure boundary](@ref design-point-tutorial) with [`fit_design_point`](@ref).
+
 ```@example proposals
 using ImportanceSamplers, PureRNGs, LinearAlgebra
 

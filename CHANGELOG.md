@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fit Gaussian proposals or proposal banks near a failure boundary with `fit_design_point`.
+
 ## 0.0.2
 
 ### Breaking changes

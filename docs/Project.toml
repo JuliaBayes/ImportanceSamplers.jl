@@ -1,4 +1,5 @@
 [deps]
+CairoMakie = "13f3f980-e62b-5c42-98c6-ff1f3baf88f0"
 DensityInterface = "b429d917-457f-4dbc-8f4c-0cc954292b1d"
 Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
 DocumenterCodeBlocks = "b6400b83-267f-4b55-9fd8-bffc853bdfd8"
@@ -12,6 +13,7 @@ Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
 ImportanceSamplers = {path = ".."}
 
 [compat]
+CairoMakie = "0.15"
 DensityInterface = "0.4"
 Documenter = "1"
 DocumenterCodeBlocks = "1.5"

@@ -20,6 +20,12 @@ IndependentLaplace
 proposal_scale_factor
 ```
 
+## Design-point fitting
+
+```@docs
+fit_design_point
+```
+
 ## Composition and populations
 
 ```@docs
