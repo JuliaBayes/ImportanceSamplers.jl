@@ -36,9 +36,9 @@ function reweight(result::WeightedSamples, logratio; threaded::Bool=true)
             weight = convert(eltype(updated), weights[i])
             skip = weight == -Inf && (isnothing(targets) || targets[i] == -Inf)
             ratio = skip ? neutral : _logratio_at(logratio, samples, i)
-            updated[i] = weight + ratio
+            updated[i] = _add_logratio(weight, ratio)
             if !isnothing(saved)
-                saved[i] = convert(eltype(saved), targets[i]) + ratio
+                saved[i] = _add_logratio(convert(eltype(saved), targets[i]), ratio)
             end
         end
         d = result.diagnostics
@@ -49,6 +49,15 @@ function reweight(result::WeightedSamples, logratio; threaded::Bool=true)
             logtargets=saved, retained=result.retained,
         )
     end
+end
+
+_add_logratio(x, ratio) = x + ratio
+_add_logratio(x, ratio::Integer) = x + float(ratio)
+
+# Cancel the high bits before adding the low bits. Each half fits exactly in Float64.
+function _add_logratio(x, ratio::Union{Int64,UInt64})
+    hi, lo = divrem(ratio, one(ratio) << 32)
+    return (x + Float64(hi << 32)) + Float64(lo)
 end
 
 reweight(result::WeightedSamples, f, p; kwargs...) =
