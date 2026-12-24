@@ -87,18 +87,19 @@ end
 
 function _design_step!(trial, g, p, u, direction, magnitude, offset, distance, step)
     T = eltype(u)
-    # Keep the penalty fixed during backtracking. Scaling g by its local
-    # gradient norm makes the merit test independent of the units of g.
-    penalty = 2 * max(one(T), distance, abs(offset))
-    radial = LinearAlgebra.dot(u, direction)
-    slope = radial - penalty * abs(offset)
+    # Divide the merit test by its fixed penalty before forming products.
+    # A shallow margin can give a finite projection whose square overflows.
+    invpenalty = T(0.5) / max(one(T), distance, abs(offset))
+    radial = sum(i -> (invpenalty * u[i]) * direction[i], eachindex(u))
+    curvature = (step * invpenalty) * (step / 2)
+    slope = radial - abs(offset)
     α = one(T)
     backtracks = 0
-    while α >= eps(T)
+    while true
         @. trial = u + α * direction
+        trial == u && break
         value = T(_batch_target_value(g, trial, p))
-        change = α * (radial + α * step^2 / 2) +
-                 penalty * (abs(value) / magnitude - abs(offset))
+        change = α * (radial + α * curvature) + (abs(value) / magnitude - abs(offset))
         isfinite(change) && change <= T(1e-4) * α * slope && return backtracks
         α /= 2
         backtracks += 1

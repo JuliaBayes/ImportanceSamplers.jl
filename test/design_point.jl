@@ -14,6 +14,10 @@ import ADTypes, ForwardDiff
         ImportanceSampling(fit.proposal; nsamples=10_000))
     se = std(exp.(result.logweights)) / sqrt(length(result))
     @test abs(exp(lognormalizer(result)) - 2.866515718791939e-7) < 5se
+
+    # At g(0) = 0 the residual tolerance scales with the gradient norm.
+    near = fit_design_point(u -> 2u[1], [7e-5]; grad=u -> [2.0], tol=1e-4)
+    @test near.diagnostics.iterations == 0
 end
 
 @testset "Curved failure surface" begin
@@ -25,6 +29,9 @@ end
     steep(u) = 4.5 - u[1] - 0.5tanh(1e9u[1])
     shifted = fit_design_point(steep, [0.0]; adtype=ADTypes.AutoForwardDiff())
     @test only(mean(shifted.proposal)) ≈ 4.0
+    # The first projection needs a multiplier below eps(Float32).
+    flat = fit_design_point(u -> 25f0 - u[1]^2, Float32[1f-20]; grad=u -> -2u)
+    @test only(mean(flat.proposal)) ≈ 5f0
 end
 
 @testset "Two-sided failure uses a mixture denominator" begin

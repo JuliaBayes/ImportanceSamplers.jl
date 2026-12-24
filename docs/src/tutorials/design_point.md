@@ -22,7 +22,9 @@ fit = fit_design_point(g, zeros(2); grad=gradient)
 
 The fitted Gaussian has centre `[3, 4]` and unit covariance. The boundary
 bisects this proposal, so exactly half its probability lies in failure.
-This symmetry does not hold for general curved boundaries.
+This symmetry does not hold for general curved boundaries. A 50% failure
+rate alone does not ensure finite variance. For example, `scale=0.5`
+preserves the split here but makes the proposal tails too light.
 
 ## Probability estimate
 
@@ -83,25 +85,32 @@ The standard error above applies to independent fixed-proposal draws.
 
 ## Adaptive and multiple proposals
 
-The fitted proposal also supplies the starting distribution for AMIS or N-PMC:
+The fitted proposal also initializes AMIS or N-PMC. To measure uncertainty
+with adaptive or stratified draws, repeat the entire run independently:
 
 ```@example reliability
+function failure_summary(target, algorithm)
+    estimates = map(1:16) do seed
+        draws = importance_sample(Threefry4x32(seed), target, algorithm)
+        exp(lognormalizer(draws))
+    end
+    (probability=mean(estimates), monte_carlo_se=std(estimates) / sqrt(length(estimates)))
+end
+
 adaptive = AMIS(fit.proposal; rounds=3, round_size=2_048)
-adapted = importance_sample(Threefry4x32(42), logfailure, adaptive)
-exp(lognormalizer(adapted))
+failure_summary(logfailure, adaptive)
 ```
 
-Use the [AMIS interpretation](@ref amis-method) for this estimate. A fit
-near one boundary can miss other failure regions. For a two-sided load,
-start on opposite sides and use a mixture denominator:
+The standard error describes the average of 16 runs. It does not measure
+[AMIS bias](@ref amis-method) or detect missed failure regions.
+For a two-sided load, start on opposite sides and use a mixture denominator:
 
 ```@example reliability
 margin(u) = 9 - u[1]^2
 both = fit_design_point(margin, [[-1.0], [1.0]]; grad=u -> -2u)
 logtails(u) = margin(u) <= 0 ? -log(2π)/2 - u[1]^2/2 : -Inf
 mis = ImportanceSampling(both.proposal; nsamples=20_000, mis_scheme=StratifiedMixture())
-tails = importance_sample(Threefry4x32(17), logtails, mis)
-(centres=mean.(both.proposal.proposals), probability=exp(lognormalizer(tails)))
+(centres=mean.(both.proposal.proposals), estimate=failure_summary(logtails, mis))
 ```
 
 The reference probability for `abs(u[1]) ≥ 3` is approximately 0.002700.
