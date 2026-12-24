@@ -56,8 +56,8 @@ then run the example and its figure call from the Markdown source.
 ### Versioned deployment
 
 `docs/make.jl` only builds the site. `docs/deploy.jl` retains versions on
-`gh-pages`. After tests and docs pass, CI publishes that full branch through
-GitHub Pages Actions:
+`gh-pages`. Once the documentation build and doctests pass, CI publishes that
+branch to GitHub Pages without waiting for package tests:
 
 | Source | Documentation |
 | --- | --- |
