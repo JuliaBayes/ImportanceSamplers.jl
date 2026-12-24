@@ -450,6 +450,8 @@ end
 
 function _prepare_execution(sampler, state::IS._PreparedMomentSampler)
     sampler.algorithm isa Union{IS.AMIS,IS.NPMC} || return nothing
+    state.history isa IS._PackedLowRankBank &&
+        throw(ArgumentError("Reactant does not support low-rank moment adaptation"))
     workspace, history, buffers = state.workspace, state.history, sampler.random_buffers
     binding = IS._native_binding_sample(workspace.samples)
     bound = IS._bind_resolved_target(sampler.target, binding)
@@ -662,8 +664,11 @@ function _prepare_population_execution(sampler, state)
         retained = IS._save_retained_target(target, IS._logtarget_view(
             retained_values, indices), retention, IS._retained_view(retained_output, indices),
             KA.get_backend(buffers.normals), buffers.failure_scratch.target_failures)
-        phase = (state, buffers, target) -> IS._launch_population_round!(
-            _population_draw_state(state), buffers, target, round, execution, device, factor_execution)
+        phase = function (state, buffers, target)
+            evaluator = state.bank isa IS._PackedLowRankBank ? _separate_target(target) : target
+            IS._launch_population_round!(_population_draw_state(state), buffers, evaluator,
+                round, execution, device, factor_execution)
+        end
         Reactant.@compile client=client phase(state, buffers, retained)
     end
     adaptation = _prepare_population_adaptation(sampler, state)
@@ -845,6 +850,8 @@ function IS._preflight_accelerator_method(
     device::MLDataDevices.ReactantDevice, target, algorithm::IS.FirstOrderGRAMIS,
     state::IS._PreparedFirstOrderGRAMIS, buffers, factor_execution,
 )
+    state.committed isa IS._PackedLowRankBank &&
+        throw(ArgumentError("Reactant does not support low-rank population adaptation"))
     # Unraised cooperative kernels retain NVVM barriers on Reactant's CPU
     # backend. Reject before its compiler aborts the Julia process.
     Reactant.XLA.device_kind(Reactant.XLA.device(state.committed.locations)) == "cpu" &&
@@ -876,6 +883,8 @@ function IS._preflight_accelerator_method(
     device::MLDataDevices.ReactantDevice, target, algorithm::IS.CAIS,
     state::IS._PreparedCAIS, buffers::IS._PopulationNormalBuffers, factor_execution,
 )
+    state.bank isa IS._PackedLowRankBank &&
+        throw(ArgumentError("Reactant does not support low-rank population adaptation"))
     _reject_reactant_cpu(device, buffers)
     return invoke(IS._preflight_accelerator_method,
         Tuple{Any,Any,IS.CAIS,IS._PreparedCAIS,IS._PopulationNormalBuffers,Any},

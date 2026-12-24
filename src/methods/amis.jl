@@ -6,8 +6,9 @@ const _VALIDATED_AMIS_TOKEN = _ValidatedAMISToken()
 
 Configure adaptive multiple importance sampling with a fixed round schedule.
 `proposal` must be a native `Float32` or `Float64` scalar spherical, vector
-spherical, diagonal, or factor Gaussian or Student-t, or an independent Gamma
-or Laplace proposal. Independent families fit marginal moments without a
+spherical, diagonal, factor or low-rank Gaussian or Student-t, or an independent
+Gamma or Laplace proposal. Low-rank fits retain the initial rank and the
+residual diagonal as in [`fit_proposal`](@ref). Independent families fit marginal moments without a
 covariance ridge or correlations; invalid fits fail rather than being clipped.
 Student-t fits require
 `nu > 2`, keep `nu` fixed, and convert fitted covariance to Student-t scale.

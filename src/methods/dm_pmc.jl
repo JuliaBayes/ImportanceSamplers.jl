@@ -211,7 +211,7 @@ function _allocate_random_buffers(
     normals = similar(
         bank.locations,
         eltype(bank.locations),
-        size(bank.locations, 1) * maximum_round_size,
+        _mis_draw_stride(bank) * maximum_round_size,
     )
     resampling_uniforms = similar(
         bank.cdf,

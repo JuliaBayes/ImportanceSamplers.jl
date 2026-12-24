@@ -178,10 +178,15 @@ extrema(draws.logweights)
 The target omits only the Gaussian constants, so the log weights agree up to
 roundoff. The callback receives the global vector and a one-based local index.
 Pass `dof=8.0` for independent Student-t residuals instead. Fit any coefficients
-separately and hold them fixed for sampling. For CUDA, choose the proposal
-precision before transfer and use a device-compatible callback.
+separately and hold them fixed for sampling. For CUDA and Reactant, choose the
+proposal precision before transfer and use a device-compatible callback.
 
-## Low-rank correlations
+For static MIS, give each component the same global layout, number of locals
+and callback type. On CUDA and Reactant, store callback parameters in an isbits value.
+Each denominator term evaluates its own conditional density at the observed
+global and local coordinates.
+
+## [Low-rank correlations](@id low-rank-correlations)
 
 Use one column of `U` per shared Gaussian factor. The diagonal scales
 describe the independent noise left after accounting for those factors.
@@ -197,9 +202,43 @@ mean(draws)
 The Gaussian covariance and Student-t scale matrix are both
 `Diagonal(scales .^ 2) + U * U'`. For `d` coordinates and `r` factors,
 preparation costs `O(d (1 + r²))` and each draw and density costs `O(d (1 + r))`.
-Only `cov` materializes the full matrix. Plain IS uses the fused CPU or CUDA
-kernel. On CUDA use a device-compatible callable target; standalone
-`rand_next` and `logdensityof` use CPU storage. These proposals are fixed.
+Static MIS accepts different ranks within one family. On CUDA, use a
+device-compatible target. Standalone `rand_next` and `logdensityof` use CPU storage.
+
+Fit a proposal to the pilot above, then adapt it with fresh draws:
+
+```@example proposals
+initial = fit_proposal(draws; rank=1).proposal
+method = AMIS(initial; rounds=3, round_size=1024)
+run = prepare_sampler(Threefry4x32(46), q, method)
+result = importance_sample!(run)
+mean(result), cov(current_proposal(run))
+```
+
+The fit selects the largest remaining marginal variance at each pivot.
+It retains the residual diagonal and adds a ridge. Rank zero fits marginal
+scales only. A Student-t still has one shared random radius.
+The fit works on weighted sample rows without forming a dense covariance.
+It approximates correlations, not the density used for weighting.
+
+AMIS and N-PMC keep the initial rank. DM-PMC and APIS move centres and keep
+the loadings and scales fixed. LAIS and HAIS can also adapt marginal widths
+with `adapt_scales=true`, preserving the correlation matrix.
+
+[CAIS](@ref cais-method) and [FirstOrderGRAMIS](@ref gramis-method) fit
+each component at its initial rank. Ranks may differ. Use one low-rank
+family throughout the bank:
+
+```@example proposals
+bank = ProposalBank([LowRankGaussian(fill(m, 3), ones(3), U[:, 1:1]) for m in (-0.5, 0.5)])
+run = prepare_sampler(Threefry4x32(47), q, CAIS(bank; rounds=3, round_size=1024))
+mean(importance_sample!(run))
+```
+
+Each fit preserves the marginal variances. If a loading row accounts for
+nearly all its variance, the fit shifts a small share to the independent
+diagonal. A zero marginal variance still fails without regularization.
+The weights use the actual proposal density, not a projected target.
 
 ## Uniform boxes
 
@@ -299,15 +338,14 @@ weighted medians. LAIS moves locations through its upper MCMC transition.
 | Family | Fixed IS/static MIS | AMIS/N-PMC | DM-PMC/APIS | LAIS | CAIS/FirstOrderGRAMIS |
 |:--|:--|:--|:--|:--|:--|
 | Spherical, diagonal, factor Gaussian and Student-t | Yes | Yes | Yes | Yes | Yes |
-| Low-rank Gaussian and Student-t | Plain IS; static MIS on CPU | No | No | No | No |
-| Conditional | Plain IS; static MIS on CPU | No | No | No | No |
+| Low-rank Gaussian and Student-t | Yes | Fixed rank | Fixed scales and loadings | Yes | Fixed rank |
+| Conditional | Yes | No | No | No | No |
 | Box-uniform | Yes | No | No | No | No |
 | Independent Gamma | Yes | Marginal moment fits | Fixed coordinate variance | No | No |
 | Independent Laplace | Yes | Marginal moment fits | Fixed coordinate scale | Fixed coordinate scale | No |
 
 Moving or shrinking boxes can remove target support, so boxes remain fixed.
-Independent vectors cannot represent the full covariance updates used by CAIS
-and FirstOrderGRAMIS. Unshifted Gamma is not the lower translation family used by LAIS.
+Unshifted Gamma is not the lower translation family used by LAIS.
 
 ## Proposal populations
 

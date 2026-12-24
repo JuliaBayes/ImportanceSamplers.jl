@@ -9,7 +9,9 @@ weighted population of native Gaussian or Student-t proposals. Student-t fits
 require `nu > 2`, retain each component's `nu`, and convert fitted covariance
 to Student-t scale. Each bank must use one radial family. `round_size` is the total
 sample count in each round and may be a positive `Int` or a `Vector{Int}` with
-one entry per round.
+one entry per round. A bank of [`LowRankGaussian`](@ref) or
+[`LowRankStudentT`](@ref) fits each covariance at its configured rank.
+Other vector proposals fit full covariances.
 
 Every proposal receives the same number of samples. If
 `covariance_ess_threshold` is `nothing`, the package uses
@@ -72,7 +74,7 @@ function CAIS(
         )
     end
 
-    _validate_radial_bank_family(proposals)
+    _validate_covariance_bank(proposals)
     threshold = covariance_ess_threshold
     threshold === nothing ||
         threshold isa Real && !(threshold isa Bool) && isfinite(threshold) || throw(
@@ -110,11 +112,19 @@ function CAIS(
     )
 end
 
+function _validate_covariance_bank(proposals)
+    _validate_radial_bank_family(proposals)
+    if any(p -> p isa _LowRankProposal, proposals) && !(eltype(proposals) <: _LowRankProposal)
+        throw(ArgumentError("low-rank covariance adaptation requires a low-rank bank"))
+    end
+end
+
 function _validate_cais_proposal(proposal)
-    proposal isa _NativeRadialProposal && _is_packable_native_radial(proposal) || throw(
+    proposal isa _LowRankProposal ||
+        proposal isa _NativeRadialProposal && _is_packable_native_radial(proposal) || throw(
         ArgumentError(
             "CAIS requires native Float32 or Float64 spherical, diagonal, " *
-            "or factor Gaussian or Student-t proposals",
+            "factor, or low-rank Gaussian or Student-t proposals",
         ),
     )
     _validate_moment_family(proposal.family)
@@ -204,7 +214,12 @@ function _resolve_cais_thresholds(algorithm, plan, dimension, ::Type{T}) where {
     return thresholds
 end
 
-function _allocate_cais_workspace(bank, plan, ::Type{L}) where {L}
+function _population_covariance_storage(bank, source, plan)
+    d, k = size(bank.locations)
+    return similar(bank.locations, d, d, k)
+end
+
+function _allocate_cais_workspace(bank, source, plan, ::Type{L}) where {L}
     T = eltype(bank.locations)
     dimension, proposal_count = size(bank.locations)
     capacity = maximum(plan.schedule)
@@ -218,8 +233,8 @@ function _allocate_cais_workspace(bank, plan, ::Type{L}) where {L}
         _allocate_mis_solve_scratch(prototype, bank, capacity),
         _population_group_starts(plan.counts),
         similar(prototype, T, dimension, proposal_count),
-        similar(prototype, T, dimension, dimension, proposal_count),
-        similar(prototype, T, dimension, dimension, proposal_count),
+        _population_covariance_storage(bank, source, plan),
+        bank isa _PackedLowRankBank ? nothing : similar(prototype, dimension, dimension, proposal_count),
         similar(prototype, Int32, proposal_count),
         similar(prototype, T, proposal_count),
         similar(prototype, T, proposal_count),
@@ -253,7 +268,7 @@ function _prepare_cais_state(algorithm::CAIS, prepared_target=nothing)
         T,
     )
     tolerance = T(_CAIS_TEMPERING_TOLERANCE)
-    workspace = _allocate_cais_workspace(bank, plan, log_type)
+    workspace = _allocate_cais_workspace(bank, algorithm.bank, plan, log_type)
     return _PreparedCAIS(
         bank,
         _population_state_bank(bank),
@@ -274,6 +289,7 @@ _accelerator_method_state_limit(
     ::_PreparedCAIS{<:Union{
         _PackedDiagonalBank,
         _PackedFactorBank,
+        _PackedLowRankBank,
     }},
 ) = nothing
 
@@ -288,7 +304,7 @@ function _allocate_random_buffers(
     normals = similar(
         bank.locations,
         eltype(bank.locations),
-        size(bank.locations, 1) * capacity,
+        _mis_draw_stride(bank) * capacity,
     )
     failure_scratch = _allocate_native_failure_scratch(
         normals, capacity; capacity=max(sample_budget, _active_proposal_count(bank)),
@@ -408,6 +424,7 @@ function current_proposal(
 ) where {R,B,T,A<:CAIS,M,D}
     _preserving_cpu_destination(destination)
     committed = sampler.method_state.bank
+    committed isa _PackedLowRankBank && return _low_rank_snapshot(sampler, committed)
     parameters, family = if sampler.device isa MLDataDevices.AbstractCPUDevice
         _cais_snapshot_parameters(committed), committed.family
     else

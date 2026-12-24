@@ -3,7 +3,7 @@ function _validate_lais_transition(config::HamiltonianMonteCarlo, bank, rounds, 
     count = length(bank.proposals)
     budget = _adaptive_sample_budget(rounds, schedule)
     proposal = first(bank.proposals)
-    proposal isa Union{_NativeRadialProposal,_LaplaceProposal} ||
+    proposal isa Union{_NativeRadialProposal,_LowRankProposal,_LaplaceProposal} ||
         throw(ArgumentError("HMC requires native Gaussian, Student-t or Laplace vector proposals"))
     proposal.location isa AbstractVector ||
         throw(ArgumentError("HMC requires vector-layout proposal centres"))

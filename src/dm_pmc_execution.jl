@@ -42,7 +42,7 @@ _population_binding_sample(
 _population_binding_sample(bank::_PackedDiagonalBank) =
     view(bank.locations, :, firstindex(bank.locations, 2))
 
-_population_binding_sample(bank::_PackedFactorBank) =
+_population_binding_sample(bank::Union{_PackedFactorBank,_PackedLowRankBank}) =
     view(bank.locations, :, firstindex(bank.locations, 2))
 
 function _allocate_dm_pmc_workspace(bank, plan, ::Type{T}) where {T}

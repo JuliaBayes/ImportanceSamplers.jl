@@ -98,7 +98,7 @@ _prepare_lais_transition(config, centres, target, original, L) =
 
 function _allocate_random_buffers(::MLDataDevices.AbstractDevice, ::ProposalBank, state::_PreparedLAIS, sample_budget)
     normals = similar(state.bank.locations, eltype(state.bank.locations),
-        size(state.bank.locations, 1) * maximum(state.plan.schedule))
+        _mis_draw_stride(state.bank) * maximum(state.plan.schedule))
     return _PopulationNormalBuffers(normals,
         _allocate_native_failure_scratch(
             normals, maximum(state.plan.schedule); capacity=sample_budget,

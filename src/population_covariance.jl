@@ -156,6 +156,7 @@ function _population_local_weights_slot!(
     T = eltype(normalized_weights)
     maximum_logweight = maximum(view(local_logweights, first_sample:last_sample))
     if maximum_logweight == -Inf
+        fill!(view(normalized_weights, first_sample:last_sample), zero(T))
         @inbounds local_ess[proposal_slot] = zero(T)
         @inbounds tempering_powers[proposal_slot] = zero(T)
         @inbounds status[proposal_slot] = _POPULATION_ALL_ZERO_LOCAL
@@ -282,10 +283,15 @@ end
         end
         @synchronize()
     end
-    if lane == 1 && @inbounds(maxima[1]) == eltype(local_logweights)(-Inf)
-        @inbounds local_ess[group[1]] = zero(T)
-        @inbounds tempering_powers[group[1]] = zero(T)
-        @inbounds status[group[1]] = _POPULATION_ALL_ZERO_LOCAL
+    if maxima[1] == eltype(local_logweights)(-Inf)
+        for sample in (group[2] + lane - 1):lane_count:group[3]
+            normalized_weights[sample] = zero(T)
+        end
+        if lane == 1
+            local_ess[group[1]] = zero(T)
+            tempering_powers[group[1]] = zero(T)
+            status[group[1]] = _POPULATION_ALL_ZERO_LOCAL
+        end
     end
     @synchronize()
     if @inbounds(maxima[1]) != eltype(local_logweights)(-Inf)
